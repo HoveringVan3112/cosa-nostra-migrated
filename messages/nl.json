@@ -264,6 +264,118 @@
       "ability": "Geen nachtactie. Als de tafel je wegstemt, win je meteen.",
       "win": "Word geëlimineerd door een dagstemming.",
       "tip": "Doe verdacht, maar niet zo overduidelijk dat de tafel je als grap wegzet."
+    },
+    "veteran": {
+      "name": "Veteraan",
+      "short": "Valt bezoekers aan wanneer die op scherp staat.",
+      "ability": "Ga maximaal drie keer op scherp staan. Je krijgt immuniteit en valt je bezoekers aan.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Bewaar je acties voor nachten waarin je bezoekers verwacht."
+    },
+    "jailor": {
+      "name": "Cipier",
+      "short": "Sluit een speler voor één nacht op.",
+      "ability": "Sluit een andere levende speler op om diens actie te blokkeren en diegene tegen aanvallen te beschermen.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Bedenk of het belangrijker is om je doelwit te blokkeren of te beschermen."
+    },
+    "lookout": {
+      "name": "Uitkijk",
+      "short": "Houdt bezoekers in de gaten.",
+      "ability": "Observeer een speler om te achterhalen wie diegene afgelopen nacht bezocht.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Observeer spelers die anderen waarschijnlijk zullen uitkiezen."
+    },
+    "sheriff": {
+      "name": "Sheriff",
+      "short": "Ondervraagt twee spelers over banden met de Maffia.",
+      "ability": "Ondervraag twee andere levende spelers tegelijk om te achterhalen of een van hen bij de Maffia lijkt te horen.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Gebruik overlappende duo’s om verdachte uitslagen beter te duiden."
+    },
+    "spy": {
+      "name": "Spion",
+      "short": "Onderschept privémeldingen en volgt bezoeken van de Maffia.",
+      "ability": "Luister een speler af om diens nachtmeldingen te ontvangen en te ontdekken wie de Maffia bezocht.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Vergelijk onderschepte meldingen met wat spelers de volgende dag vertellen."
+    },
+    "private_eye": {
+      "name": "Privédetective",
+      "short": "Onderzoekt rollen of volgt nachtelijke bezoeken.",
+      "ability": "Onderzoek een speler voor drie mogelijke rollen, of volg diegene om te ontdekken wie die bezocht.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Gebruik beide acties om verschillende delen van iemands verhaal te controleren."
+    },
+    "escort": {
+      "name": "Escort",
+      "short": "Leidt een speler af en blokkeert diens actie.",
+      "ability": "Kies een andere levende speler en blokkeer diens nachtactie.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Bedenk of je met het blokkeren van een verdachte ook een nuttige actie van de Stad tegenhoudt."
+    },
+    "transporter": {
+      "name": "Vervoerder",
+      "short": "Verwisselt ’s nachts twee doelwitten.",
+      "ability": "Kies twee levende spelers. Acties tegen een van hen kunnen worden omgeleid naar de ander.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Bedenk hoe de wissel de acties van je bondgenoten beïnvloedt."
+    },
+    "retributionist": {
+      "name": "Wederopwekker",
+      "short": "Geeft een dode speler nog één kans om te handelen.",
+      "ability": "Kies een dode speler met een nachtvaardigheid. Die speler kan de vaardigheid de volgende nacht gebruiken.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Kies een speler wiens vaardigheid de uitkomst nog kan veranderen."
+    },
+    "medium": {
+      "name": "Medium",
+      "short": "Geeft de doden een stem.",
+      "ability": "Kies tijdens het overleg maximaal twee dode spelers die aan de komende stemming mogen deelnemen.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Kies spelers wier oordeel je vertrouwt."
+    },
+    "consort": {
+      "name": "Hofdame",
+      "short": "Blokkeert nachtacties voor de Maffia.",
+      "ability": "Kies een andere levende speler en blokkeer diens nachtactie.",
+      "win": "De Maffia wint als er geen Stadsleden meer over zijn.",
+      "tip": "Stem je actie af met de Maffia zodat die bij het plan voor die nacht past."
+    },
+    "hypnotizer": {
+      "name": "Hypnotiseur",
+      "short": "Plant valse herinneringen.",
+      "ability": "Kies maximaal twee spelers en geef ze een valse nachtmelding.",
+      "win": "De Maffia wint als er geen Stadsleden meer over zijn.",
+      "tip": "Kies een geloofwaardige melding die spelers laat twijfelen aan wat er gebeurd is."
+    },
+    "disguiser": {
+      "name": "Vermommer",
+      "short": "Neemt de schijn van een andere rol aan.",
+      "ability": "Kies een levende speler. Bij onderzoek en na je dood lijk je diens rol te hebben.",
+      "win": "De Maffia wint als er geen Stadsleden meer over zijn.",
+      "tip": "Een veelvoorkomende rol maakt je vermomming moeilijker te ontmaskeren."
+    },
+    "poisoner": {
+      "name": "Vergiftiger",
+      "short": "Vergiftigt spelers met vertraagde werking.",
+      "ability": "Vergiftig een speler. Het gif werkt de volgende nacht als het dan nog actief is.",
+      "win": "De Maffia wint als er geen Stadsleden meer over zijn.",
+      "tip": "Denk vooruit bij het kiezen van een doelwit, want het gif werkt met vertraging."
+    },
+    "trapper": {
+      "name": "Vallenzetter",
+      "short": "Zet vallen voor bezoekers.",
+      "ability": "Plaats een val bij een speler. Vanaf een volgende nacht kan de val een bezoeker van buiten de Maffia aanvallen.",
+      "win": "De Maffia wint als er geen Stadsleden meer over zijn.",
+      "tip": "Kies een speler bij wie je op een latere nacht bezoek verwacht."
+    },
+    "witch": {
+      "name": "Heks",
+      "short": "Bereidt overdag spreuken voor.",
+      "ability": "Bereid Gedachtenbeheersing, Dodenbezwering of Verjonging voor de nacht voor.",
+      "win": "Win als de Maffia wint.",
+      "tip": "Kies je spreuk op basis van welke spelers de nacht nog kunnen beïnvloeden."
     }
   },
   "Action": {
@@ -511,5 +623,36 @@
     "switch": "Taal wisselen",
     "en": "EN",
     "nl": "NL"
+  },
+  "Abilities": {
+    "alert": "Ga op scherp staan",
+    "jail": "Opsluiten",
+    "watch": "Observeren",
+    "interrogate": "Ondervragen",
+    "bug": "Afluisteren",
+    "stalk": "Volgen",
+    "distract": "Afleiden",
+    "transport": "Verwisselen",
+    "revive": "Een dode opwekken",
+    "channel": "Geesten oproepen",
+    "order": "Een aanval bevelen",
+    "hypnotize": "Hypnotiseren",
+    "disguise": "Vermommen",
+    "poison": "Vergiftigen",
+    "trap": "Val plaatsen",
+    "haunt": "Achtervolgen",
+    "prepare": "Spreuk voorbereiden",
+    "cast": "Spreuk uitspreken",
+    "heal": "Genezen"
+  },
+  "Trial": {
+    "defenseTitle": "{name} staat terecht",
+    "defenseHint": "Geef de beschuldigde tijd om zich te verdedigen.",
+    "voteTitle": "Stem over het vonnis van {name}",
+    "accusedHint": "De andere spelers stemmen over jouw vonnis.",
+    "spectatorHint": "De stemgerechtigde spelers stemmen over het vonnis.",
+    "guilty": "Schuldig",
+    "innocent": "Onschuldig",
+    "abstain": "Onthouden"
   }
 }

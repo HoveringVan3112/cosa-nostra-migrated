@@ -323,6 +323,118 @@
       "ability": "Passive. You are assigned one target at the start of the game.",
       "win": "Win when your assigned target is voted out.",
       "tip": "Push the vote toward your target without looking like you have something to gain."
+    },
+    "veteran": {
+      "name": "Veteran",
+      "short": "Attacks visitors while on high alert.",
+      "ability": "Go on high alert up to three times. You gain immunity and attack your visitors.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Save your alerts for nights when you expect visitors."
+    },
+    "jailor": {
+      "name": "Jailor",
+      "short": "Locks a player up for the night.",
+      "ability": "Jail another living player to block their action and protect them from attacks.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Consider whether blocking your target or protecting them matters more."
+    },
+    "lookout": {
+      "name": "Lookout",
+      "short": "Watches for visitors.",
+      "ability": "Watch a player at night to learn who visited them.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Watch players you expect others to target."
+    },
+    "sheriff": {
+      "name": "Sheriff",
+      "short": "Interrogates two players for signs of Mafia involvement.",
+      "ability": "Investigate two other living players at once to find out if either appears to be Mafia.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Use overlapping pairs to narrow down suspicious results."
+    },
+    "spy": {
+      "name": "Spy",
+      "short": "Intercepts private alerts and tracks Mafia visits.",
+      "ability": "Bug a player to receive copies of their night alerts and learn whom the Mafia visited.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Compare the alerts you intercept with what players say the next day."
+    },
+    "private_eye": {
+      "name": "Private Eye",
+      "short": "Investigates roles or tracks visits.",
+      "ability": "Investigate a player for three possible roles, or follow them to learn whom they visited.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Use the two abilities to check different parts of a player’s story."
+    },
+    "escort": {
+      "name": "Escort",
+      "short": "Distracts a player and blocks their ability.",
+      "ability": "Choose another living player and block their night action.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Consider whether blocking a suspect also prevents a useful Town action."
+    },
+    "transporter": {
+      "name": "Transporter",
+      "short": "Swaps targets during the night.",
+      "ability": "Choose two living players. Actions that target one can be redirected to the other.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Think about how the swap will affect your allies’ actions."
+    },
+    "retributionist": {
+      "name": "Retributionist",
+      "short": "Gives a dead player another chance to act.",
+      "ability": "Choose a dead player with a night ability so they can use it the following night.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Channel a player whose ability can still change the outcome."
+    },
+    "medium": {
+      "name": "Medium",
+      "short": "Gives the dead a voice in the vote.",
+      "ability": "During discussion, choose up to two dead players who may vote in the upcoming voting phase.",
+      "win": "Town wins when every Mafia member is eliminated.",
+      "tip": "Choose players whose judgment you trust."
+    },
+    "consort": {
+      "name": "Consort",
+      "short": "Blocks night actions for the Mafia.",
+      "ability": "Choose another living player and block their night action.",
+      "win": "Mafia wins when no Town members remain.",
+      "tip": "Coordinate with the Mafia so your block supports the night’s plan."
+    },
+    "hypnotizer": {
+      "name": "Hypnotizer",
+      "short": "Plants false memories.",
+      "ability": "Choose up to two players and give them a false night alert.",
+      "win": "Mafia wins when no Town members remain.",
+      "tip": "Choose a believable alert that makes players question what happened."
+    },
+    "disguiser": {
+      "name": "Disguiser",
+      "short": "Takes on the appearance of another role.",
+      "ability": "Choose a living player and take on the appearance of their role for investigations and on death.",
+      "win": "Mafia wins when no Town members remain.",
+      "tip": "A common role makes your disguise harder to disprove."
+    },
+    "poisoner": {
+      "name": "Poisoner",
+      "short": "Poisons a player for a delayed attack.",
+      "ability": "Poison a player. The poison takes effect the following night if it is still active.",
+      "win": "Mafia wins when no Town members remain.",
+      "tip": "Think ahead when choosing a target because poison takes time."
+    },
+    "trapper": {
+      "name": "Trapper",
+      "short": "Sets traps for visitors.",
+      "ability": "Place a trap on a player. It can attack a visitor from outside the Mafia on a later night.",
+      "win": "Mafia wins when no Town members remain.",
+      "tip": "Set the trap where you expect a visit on a later night."
+    },
+    "witch": {
+      "name": "Witch",
+      "short": "Prepares spells during the day.",
+      "ability": "Prepare Mind Control, Necromancy, or Rejuvenation for the night.",
+      "win": "Win when the Mafia wins.",
+      "tip": "Choose your spell based on which players can still affect the night."
     }
   },
   "Action": {
@@ -635,5 +747,36 @@
     "switch": "Switch language",
     "en": "EN",
     "nl": "NL"
+  },
+  "Abilities": {
+    "alert": "Go on high alert",
+    "jail": "Jail",
+    "watch": "Watch",
+    "interrogate": "Interrogate",
+    "bug": "Bug",
+    "stalk": "Follow",
+    "distract": "Distract",
+    "transport": "Swap",
+    "revive": "Raise the dead",
+    "channel": "Channel spirits",
+    "order": "Order an attack",
+    "hypnotize": "Hypnotize",
+    "disguise": "Disguise",
+    "poison": "Poison",
+    "trap": "Place trap",
+    "haunt": "Haunt",
+    "prepare": "Prepare spell",
+    "cast": "Cast spell",
+    "heal": "Heal"
+  },
+  "Trial": {
+    "defenseTitle": "{name} is on trial",
+    "defenseHint": "Give the accused time to make their case.",
+    "voteTitle": "Vote on {name}’s verdict",
+    "accusedHint": "The other players are voting on your verdict.",
+    "spectatorHint": "Eligible players are voting on the verdict.",
+    "guilty": "Guilty",
+    "innocent": "Innocent",
+    "abstain": "Abstain"
   }
 }
