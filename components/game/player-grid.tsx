@@ -14,6 +14,7 @@ export function PlayerGrid({
   disabled,
   showDead = false,
   excludeId,
+  voteTally,
 }: {
   players: Player[];
   selectedId: string | null;
@@ -21,6 +22,7 @@ export function PlayerGrid({
   disabled?: boolean;
   showDead?: boolean;
   excludeId?: string;
+  voteTally?: Record<string, number>;
 }) {
   const t = useTranslations("Common");
   const roleT = useTranslations("Roles");
@@ -69,6 +71,7 @@ export function PlayerGrid({
                 )}
               </span>
             </span>
+            {voteTally && <Badge variant="outline">{voteTally[player.id] ?? 0}</Badge>}
             {selected ? <Check className="size-4 shrink-0" /> : null}
           </button>
         );

@@ -3,7 +3,7 @@ import {
   clonePhaseDurations,
   cloneRoomConfig,
 } from "./config";
-import { availableDayActions, canStartGame } from "./engine";
+import { availableDayActions, canStartGame, nominationTally, usesTrialVoting } from "./engine";
 import type {
   GraveyardMessage,
   NightAction,
@@ -170,7 +170,9 @@ export function project(
     yourShotsLeft: state.vigilanteShots[viewer.id] ?? 0,
     yourVote: state.votes[viewer.id] ?? null,
     voteTally:
-      state.phase === "voteResult" || gameOver
+      state.phase === "voting" && usesTrialVoting(state)
+        ? nominationTally(state)
+        : state.phase === "voteResult" || gameOver
         ? state.voteTally
           ? { ...state.voteTally }
           : null
@@ -201,6 +203,14 @@ export function project(
       ROLE_META[viewer.roleId].activeAtNight,
     canVote: state.phase === "voting" && viewer.alive,
   };
+
+  if (state.trial) {
+    view.trial = {
+      accusedId: state.trial.accusedId,
+      canVote: state.phase === "trialVote" && viewer.alive && viewer.id !== state.trial.accusedId,
+      yourVerdict: state.trial.votes[viewer.id] ?? null,
+    };
+  }
 
   if (state.phase === "lobby" && state.hostId === viewer.id) {
     view.hostConfig = cloneRoomConfig(state.config);

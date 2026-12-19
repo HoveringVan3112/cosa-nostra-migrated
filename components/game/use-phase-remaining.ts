@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useGame } from "./game-provider";
-import type { ConfigurablePhase } from "./types";
 
 export function usePhaseRemaining() {
   const { state } = useGame();
@@ -36,17 +35,14 @@ export function usePhaseRemaining() {
     return { seconds: 0, total: 0, progress: 0 };
   }
 
-  const total =
-    (state.roomConfig.phaseDurations[state.phase as ConfigurablePhase] ?? 0) /
-    1000;
-  const remaining = Math.min(
-    Math.max(0, (state.phaseEndsAt - now) / 1000),
-    total,
-  );
+  const total = state.phase === "lobby" || state.phase === "gameOver"
+    ? 0
+    : (state.roomConfig.phaseDurations[state.phase] ?? 0) / 1000;
+  const remaining = Math.max(0, (state.phaseEndsAt - now) / 1000);
 
   return {
     seconds: Math.ceil(remaining),
     total,
-    progress: total > 0 ? remaining / total : 0,
+    progress: total > 0 ? Math.min(1, remaining / total) : 0,
   };
 }

@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { PlayerView } from "@/game-core/types";
+import type { TrialVerdict } from "@/game-core/rules/types";
 import type { ClockOffset } from "@/components/room/clock";
 import type {
   ConnectionStatus,
@@ -57,6 +58,8 @@ export interface GameContextValue {
   submitAction: (targets: string[]) => void;
   submitDayAction: (kind: DayActionKind) => void;
   castVote: (playerId: string) => void;
+  clearNomination?: () => void;
+  castTrialVote?: (verdict: TrialVerdict) => void;
   advancePhase: () => void;
   resetGame: () => void;
   sendWhisper: (playerId: string, text: string) => void;

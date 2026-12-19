@@ -192,6 +192,8 @@
     "nightReport": "Ochtend · Nacht {round}",
     "dayDiscussion": "Dag {round} · Discussie",
     "voting": "Dag {round} · Stemming",
+    "trialDefense": "Verdediging",
+    "trialVote": "Stemming over het vonnis",
     "voteResult": "Stemuitslag",
     "gameOver": "Spel voorbij"
   },
@@ -646,6 +648,9 @@
     "heal": "Genezen"
   },
   "Trial": {
+    "nominationTitle": "Nomineer een speler",
+    "nominationHint": "Een speler staat terecht zodra die meer dan de helft van het totale stemgewicht krijgt.",
+    "clearNomination": "Nominatie intrekken",
     "defenseTitle": "{name} staat terecht",
     "defenseHint": "Geef de beschuldigde tijd om zich te verdedigen.",
     "voteTitle": "Stem over het vonnis van {name}",

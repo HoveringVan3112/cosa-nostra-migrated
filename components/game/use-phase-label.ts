@@ -19,6 +19,10 @@ export function usePhaseLabel(phase: Phase, round: number) {
       return t("dayDiscussion", { round });
     case "voting":
       return t("voting", { round });
+    case "trialDefense":
+      return t("trialDefense");
+    case "trialVote":
+      return t("trialVote");
     case "voteResult":
       return t("voteResult");
     case "gameOver":

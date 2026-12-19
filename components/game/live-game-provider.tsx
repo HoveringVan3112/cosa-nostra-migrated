@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { defaultRoleCountsFor } from "@/game-core/config";
+import { DEFAULT_TRIAL_DURATIONS, defaultRoleCountsFor } from "@/game-core/config";
+import type { TrialVerdict } from "@/game-core/rules/types";
 import type {
   AlertKind as ServerAlertKind,
   Command,
@@ -445,7 +446,7 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
         minPlayers: config.playerCount,
         maxPlayers: config.playerCount,
         roleCounts: { ...config.roleCounts },
-        phaseDurations: { ...config.phaseDurations },
+        phaseDurations: { ...DEFAULT_TRIAL_DURATIONS, ...config.phaseDurations },
         whisperBudget: 3,
         tieRule: "no-elimination",
         revealRoleOnVote: true,
@@ -510,6 +511,11 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
 
   const castVote = useCallback(
     (playerId: string) => send({ type: "castVote", targetId: playerId }),
+    [send],
+  );
+  const clearNomination = useCallback(() => send({ type: "castVote", targetId: null }), [send]);
+  const castTrialVote = useCallback(
+    (verdict: TrialVerdict) => send({ type: "castTrialVote", verdict }),
     [send],
   );
 
@@ -696,6 +702,8 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
       submitAction,
       submitDayAction,
       castVote,
+      clearNomination,
+      castTrialVote,
       advancePhase,
       resetGame,
       sendWhisper,
@@ -730,6 +738,8 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
       submitAction,
       submitDayAction,
       castVote,
+      clearNomination,
+      castTrialVote,
       advancePhase,
       resetGame,
       sendWhisper,

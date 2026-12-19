@@ -12,10 +12,12 @@ import { RoleRevealScreen } from "@/components/game/screens/role-reveal-screen";
 import { SpectatorScreen } from "@/components/game/screens/spectator-screen";
 import { VoteResultScreen } from "@/components/game/screens/vote-result-screen";
 import { VotingScreen } from "@/components/game/screens/voting-screen";
+import { TrialDefenseScreen } from "@/components/game/screens/trial-defense-screen";
+import { TrialVoteScreen } from "@/components/game/screens/trial-vote-screen";
 
 function PlayContent() {
   const router = useRouter();
-  const { state, you } = useGame();
+  const { state, you, view, castTrialVote } = useGame();
 
   useEffect(() => {
     if (state.joined && state.phase === "lobby") {
@@ -25,6 +27,23 @@ function PlayContent() {
 
   if (state.phase === "lobby") {
     return <RedirectScreen />;
+  }
+
+  const trial = view?.trial;
+  const accused = state.players.find((player) => player.id === trial?.accusedId);
+  if (trial && accused) {
+    if (state.phase === "trialDefense") return <TrialDefenseScreen accused={accused} />;
+    if (state.phase === "trialVote" && castTrialVote) {
+      return (
+        <TrialVoteScreen
+          accused={accused}
+          isAccused={you.id === accused.id}
+          canVote={trial.canVote}
+          verdict={trial.yourVerdict}
+          onVote={castTrialVote}
+        />
+      );
+    }
   }
 
   const deadSpectator =

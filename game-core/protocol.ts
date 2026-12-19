@@ -10,6 +10,8 @@ const phaseValues = [
   "nightReport",
   "dayDiscussion",
   "voting",
+  "trialDefense",
+  "trialVote",
   "voteResult",
   "gameOver",
 ] as const;
@@ -23,6 +25,7 @@ const nightActionKindValues = [
   "shoot",
 ] as const;
 const dayActionKindValues = ["reveal"] as const;
+const trialVerdictSchema = z.enum(["guilty", "innocent", "abstain"]);
 const tieRuleValues = ["no-elimination", "random", "revote"] as const;
 const alertKindValues = [
   "kill",
@@ -82,6 +85,8 @@ export const phaseDurationsSchema = z
     dayDiscussion: z.number(),
     voting: z.number(),
     voteResult: z.number(),
+    trialDefense: z.number().optional(),
+    trialVote: z.number().optional(),
   })
   .strict();
 
@@ -118,7 +123,13 @@ export const commandSchema = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("castVote"),
-      targetId: playerIdSchema,
+      targetId: playerIdSchema.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("castTrialVote"),
+      verdict: trialVerdictSchema,
     })
     .strict(),
   z
@@ -291,6 +302,11 @@ export const playerViewSchema = z
     mafiaKill: mafiaKillViewSchema.nullable().optional(),
     yourVote: playerIdSchema.nullable(),
     voteTally: z.record(z.string(), z.number()).nullable(),
+    trial: z.object({
+      accusedId: playerIdSchema,
+      canVote: z.boolean(),
+      yourVerdict: trialVerdictSchema.nullable(),
+    }).strict().optional(),
     eliminatedIds: z.array(playerIdSchema),
     winner: winnerSchema.nullable(),
     whispers: z.array(whisperThreadViewSchema),

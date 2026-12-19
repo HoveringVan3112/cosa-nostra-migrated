@@ -207,6 +207,8 @@
     "nightReport": "Dawn · Night {round}",
     "dayDiscussion": "Day {round} · Discussion",
     "voting": "Day {round} · Vote",
+    "trialDefense": "Trial defense",
+    "trialVote": "Trial vote",
     "voteResult": "Vote result",
     "gameOver": "Game over"
   },
@@ -770,6 +772,9 @@
     "heal": "Heal"
   },
   "Trial": {
+    "nominationTitle": "Nominate a player",
+    "nominationHint": "A player goes on trial once they receive more than half of the vote weight.",
+    "clearNomination": "Clear nomination",
     "defenseTitle": "{name} is on trial",
     "defenseHint": "Give the accused time to make their case.",
     "voteTitle": "Vote on {name}’s verdict",

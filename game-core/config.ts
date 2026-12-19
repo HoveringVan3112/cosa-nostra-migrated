@@ -128,6 +128,7 @@ export const PLAYER_COLORS = [
 
 export const MIN_PHASE_DURATION_MS = 10_000;
 export const MAX_PHASE_DURATION_MS = 600_000;
+export const DEFAULT_TRIAL_DURATIONS = { trialDefense: 60_000, trialVote: 10_000 };
 export const MIN_WHISPER_BUDGET = 0;
 export const MAX_WHISPER_BUDGET = 10;
 
@@ -239,15 +240,18 @@ export function cloneRoleCounts(
 }
 
 export function clonePhaseDurations(
-  phaseDurations: Record<ConfigurablePhase, number>,
-): Record<ConfigurablePhase, number> {
+  phaseDurations: RoomConfig["phaseDurations"],
+): RoomConfig["phaseDurations"] {
+  const { roleReveal, night, nightReport, dayDiscussion, voting, voteResult, trialDefense, trialVote } = phaseDurations;
   return {
-    roleReveal: phaseDurations.roleReveal,
-    night: phaseDurations.night,
-    nightReport: phaseDurations.nightReport,
-    dayDiscussion: phaseDurations.dayDiscussion,
-    voting: phaseDurations.voting,
-    voteResult: phaseDurations.voteResult,
+    roleReveal,
+    night,
+    nightReport,
+    dayDiscussion,
+    voting,
+    voteResult,
+    ...(trialDefense === undefined ? {} : { trialDefense }),
+    ...(trialVote === undefined ? {} : { trialVote }),
   };
 }
 
@@ -348,12 +352,17 @@ export function validateConfig(
     });
   }
 
-  for (const phase of CONFIGURABLE_PHASES) {
+  const { trialDefense, trialVote } = config.phaseDurations;
+  const hasTrials = trialDefense !== undefined || trialVote !== undefined;
+  const phases = hasTrials
+    ? [...CONFIGURABLE_PHASES, "trialDefense", "trialVote"] as const
+    : CONFIGURABLE_PHASES;
+  for (const phase of phases) {
     const duration = config.phaseDurations[phase];
     if (
-      !Number.isFinite(duration) ||
+      duration === undefined ||
       !isInteger(duration) ||
-      duration < MIN_PHASE_DURATION_MS ||
+      duration < (phase === "trialVote" ? 5_000 : phase === "trialDefense" ? 30_000 : MIN_PHASE_DURATION_MS) ||
       duration > MAX_PHASE_DURATION_MS
     ) {
       return configError("INVALID_CONFIG", "Errors.invalidConfig", {

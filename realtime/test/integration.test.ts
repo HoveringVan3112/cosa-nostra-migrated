@@ -1,4 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
+import { DEFAULT_TRIAL_DURATIONS } from "../../game-core/config";
+import { parseServerFrame } from "../../game-core/protocol";
 import type { PlayerView } from "../../game-core/types";
 import {
   connectSocket,
@@ -107,6 +109,64 @@ describe("realtime server", () => {
 
     expect(again.playerId).toBe(host.playerId);
     expect(again.token).toBe(host.token);
+  });
+
+  it("runs a trial over WebSockets and restores a private verdict after reconnect", async () => {
+    const host = await createRoom(test, "Alessia", {
+      ...THREE_PLAYER_CONFIG,
+      phaseDurations: DEFAULT_TRIAL_DURATIONS,
+    });
+    const accused = await joinRoom(test, host.code, "Bruno");
+    const juror = await joinRoom(test, host.code, "Carla");
+    const sockets: TestSocket[] = [];
+
+    try {
+      for (const identity of [host, accused, juror]) {
+        sockets.push(await connectSocket(test, identity.code, identity.token));
+      }
+      const [hostSocket, accusedSocket, jurorSocket] = sockets;
+      command(hostSocket, "start", { type: "startGame" });
+      await waitForView(hostSocket, (view) => view.phase === "roleReveal");
+      const room = test.running.registry.getRoom(host.code)!;
+
+      for (const phase of ["night", "nightReport", "dayDiscussion", "voting"]) {
+        room.state.phaseEndsAt = Date.now();
+        room.schedule();
+        await waitForView(hostSocket, (view) => view.phase === phase);
+      }
+
+      command(hostSocket, "nominate-host", { type: "castVote", targetId: accused.playerId });
+      await waitForView(hostSocket, (view) => view.voteTally?.[accused.playerId] === 1);
+      command(jurorSocket, "nominate-juror", { type: "castVote", targetId: accused.playerId });
+      await waitForView(accusedSocket, (view) => view.phase === "trialDefense");
+      room.state.phaseEndsAt = Date.now();
+      room.schedule();
+      const accusedView = await waitForView(accusedSocket, (view) => view.phase === "trialVote");
+      expect(accusedView.trial?.canVote).toBe(false);
+      command(accusedSocket, "accused-verdict", { type: "castTrialVote", verdict: "guilty" });
+      await waitFor(() => accusedSocket.frames.some(
+        (frame) => frame.type === "error" && frame.code === "NOT_YOUR_TURN",
+      ));
+
+      command(hostSocket, "host-verdict", { type: "castTrialVote", verdict: "guilty" });
+      await waitForView(hostSocket, (view) => view.trial?.yourVerdict === "guilty");
+      await hostSocket.close();
+      const reconnected = await connectSocket(test, host.code, host.token);
+      sockets.push(reconnected);
+      const synced = await reconnected.nextFrame((frame) => frame.type === "sync");
+      expect(parseServerFrame(synced)).toMatchObject({
+        type: "sync",
+        view: { trial: { accusedId: accused.playerId, yourVerdict: "guilty" } },
+      });
+      expect(latestView(jurorSocket)?.trial?.yourVerdict).toBeNull();
+
+      command(jurorSocket, "juror-verdict", { type: "castTrialVote", verdict: "innocent" });
+      const resumed = await waitForView(reconnected, (view) => view.phase === "voting");
+      expect(resumed.trial).toBeUndefined();
+      expect(resumed.voteTally).toEqual({});
+    } finally {
+      await Promise.all(sockets.map((socket) => socket.close()));
+    }
   });
 
   it("reports open rooms and rejects unknown room codes", async () => {

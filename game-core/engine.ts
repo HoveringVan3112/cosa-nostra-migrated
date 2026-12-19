@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TRIAL_DURATIONS,
   MIN_PLAYERS,
   PLAYER_COLORS,
   ROLE_IDS,
@@ -32,6 +33,7 @@ import type {
   ServerPlayer,
   Winner,
 } from "./types";
+import type { TrialVerdict } from "./rules/types";
 
 export interface CreateRoomStateInput {
   code: RoomCode;
@@ -160,6 +162,8 @@ function enterPhase(state: RoomState, phase: RoomState["phase"], now: number): v
 
   if (phase === "lobby" || phase === "gameOver") {
     state.phaseEndsAt = null;
+  } else if (phase === "trialDefense" || phase === "trialVote") {
+    state.phaseEndsAt = now + (state.config.phaseDurations[phase] ?? DEFAULT_TRIAL_DURATIONS[phase]);
   } else {
     state.phaseEndsAt = now + state.config.phaseDurations[phase];
   }
@@ -168,6 +172,7 @@ function enterPhase(state: RoomState, phase: RoomState["phase"], now: number): v
     case "roleReveal":
       break;
     case "night":
+      delete state.trial;
       state.nightActions = {};
       state.votes = {};
       state.voteTally = null;
@@ -185,6 +190,9 @@ function enterPhase(state: RoomState, phase: RoomState["phase"], now: number): v
       state.revoteUsed = false;
       state.revoteCandidates = null;
       state.whispersSentThisDay = zeroWhisperBudget(state.players);
+      break;
+    case "trialDefense":
+    case "trialVote":
       break;
     case "voting":
       state.votes = {};
@@ -220,8 +228,19 @@ function allLivingVoted(state: RoomState): boolean {
 
 function maybeAutoAdvance(state: RoomState, now: number): void {
   if (state.phase === "voting") {
-    if (allLivingVoted(state)) {
+    if (usesTrialVoting(state)) {
+      nominateAccused(state, now);
+    } else if (allLivingVoted(state)) {
       advancePhaseMutable(state, now);
+    }
+    return;
+  }
+
+  if (state.phase === "trialDefense") return;
+  if (state.phase === "trialVote") {
+    const trial = state.trial;
+    if (trial && trialVoters(state).every((player) => trial.votes[player.id] !== undefined)) {
+      resolveTrial(state, now);
     }
     return;
   }
@@ -786,6 +805,86 @@ function addVoteAlert(
   );
 }
 
+export function usesTrialVoting(state: RoomState): boolean {
+  return state.config.phaseDurations.trialDefense !== undefined;
+}
+
+function voteWeight(state: RoomState, player: ServerPlayer): number {
+  return player.roleId === "mayor" && state.revealedPlayerIds.includes(player.id)
+    ? 3
+    : 1;
+}
+
+export function nominationTally(state: RoomState): Record<PlayerId, number> {
+  const tally: Record<PlayerId, number> = Object.create(null);
+  for (const player of state.players) {
+    const targetId = state.votes[player.id];
+    if (player.alive && targetId) {
+      tally[targetId] = (tally[targetId] ?? 0) + voteWeight(state, player);
+    }
+  }
+  return tally;
+}
+
+function nominateAccused(state: RoomState, now: number): void {
+  const tally = nominationTally(state);
+  const living = state.players.filter((player) => player.alive);
+  const weight = living.reduce((total, player) => total + voteWeight(state, player), 0);
+  const accused = living.find((player) => (tally[player.id] ?? 0) > weight / 2);
+  if (!accused) return;
+
+  state.trial = {
+    accusedId: accused.id,
+    nominationRemainingMs: Math.max(0, (state.phaseEndsAt ?? now) - now),
+    votes: {},
+  };
+  enterPhase(state, "trialDefense", now);
+}
+
+function trialVoters(state: RoomState): ServerPlayer[] {
+  return state.players.filter((player) => player.alive && player.id !== state.trial?.accusedId);
+}
+
+function beginNextNight(state: RoomState, now: number): void {
+  state.round += 1;
+  enterPhase(state, "night", now);
+}
+
+function resolveTrial(state: RoomState, now: number): void {
+  const trial = state.trial;
+  if (!trial) {
+    beginNextNight(state, now);
+    return;
+  }
+
+  let guilty = 0;
+  let innocent = 0;
+  for (const player of trialVoters(state)) {
+    const verdict = trial.votes[player.id];
+    if (verdict === "guilty") guilty += voteWeight(state, player);
+    if (verdict === "innocent") innocent += voteWeight(state, player);
+  }
+
+  delete state.trial;
+  if (guilty <= innocent) {
+    enterPhase(state, "voting", now);
+    state.phaseEndsAt = now + trial.nominationRemainingMs + 15_000;
+    return;
+  }
+
+  const eliminated = eliminatePlayer(state, trial.accusedId, "vote");
+  if (eliminated) {
+    addVoteAlert(state, eliminated, now);
+    state.winner = detectWinner(state, "vote", [eliminated]);
+    if (state.winner) {
+      announceWinner(state, now);
+      enterPhase(state, "gameOver", now);
+      return;
+    }
+  }
+  beginNextNight(state, now);
+}
+
 function resolveVoting(state: RoomState, now: number): boolean {
   const tally: Record<PlayerId, number> = {};
   for (const player of state.players) {
@@ -888,7 +987,17 @@ function advancePhaseMutable(state: RoomState, now: number): boolean {
       enterPhase(state, "voting", now);
       return true;
     case "voting":
+      if (usesTrialVoting(state)) {
+        beginNextNight(state, now);
+        return true;
+      }
       return resolveVoting(state, now);
+    case "trialDefense":
+      enterPhase(state, "trialVote", now);
+      return true;
+    case "trialVote":
+      resolveTrial(state, now);
+      return true;
     case "voteResult":
       if (state.winner) {
         enterPhase(state, "gameOver", now);
@@ -1389,7 +1498,7 @@ function handleSubmitNightAction(
 function handleCastVote(
   state: RoomState,
   playerId: PlayerId,
-  targetId: PlayerId,
+  targetId: PlayerId | null,
 ): EngineError | null {
   if (state.phase !== "voting") {
     return engineError("WRONG_PHASE", "Errors.wrongPhase", {
@@ -1400,6 +1509,11 @@ function handleCastVote(
   const player = state.players.find((candidate) => candidate.id === playerId);
   if (!player || !player.alive) {
     return engineError("NOT_ALIVE", "Errors.notAlive");
+  }
+
+  if (targetId === null && usesTrialVoting(state)) {
+    delete state.votes[player.id];
+    return null;
   }
 
   const target = state.players.find((candidate) => candidate.id === targetId);
@@ -1418,10 +1532,25 @@ function handleCastVote(
 
   state.votes[player.id] = target.id;
 
-  if (!state.readyIds.includes(player.id)) {
+  if (!usesTrialVoting(state) && !state.readyIds.includes(player.id)) {
     state.readyIds.push(player.id);
   }
 
+  return null;
+}
+
+function handleCastTrialVote(
+  state: RoomState,
+  playerId: PlayerId,
+  verdict: TrialVerdict,
+): EngineError | null {
+  if (state.phase !== "trialVote" || !state.trial) {
+    return engineError("WRONG_PHASE", "Errors.wrongPhase", { phase: state.phase });
+  }
+  if (!trialVoters(state).some((player) => player.id === playerId)) {
+    return engineError("NOT_YOUR_TURN", "Errors.notYourTurn");
+  }
+  state.trial.votes[playerId] = verdict;
   return null;
 }
 
@@ -1606,6 +1735,9 @@ export function reduce(
       break;
     case "castVote":
       commandError = handleCastVote(next, player.id, command.targetId);
+      break;
+    case "castTrialVote":
+      commandError = handleCastTrialVote(next, player.id, command.verdict);
       break;
     case "sendWhisper":
       commandError = handleSendWhisper(next, player.id, command, now);

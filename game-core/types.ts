@@ -1,3 +1,5 @@
+import type { TrialVerdict } from "./rules/types";
+
 export type PlayerId = string;
 
 export type RoomCode = string;
@@ -25,10 +27,15 @@ export type Phase =
   | "nightReport"
   | "dayDiscussion"
   | "voting"
+  | "trialDefense"
+  | "trialVote"
   | "voteResult"
   | "gameOver";
 
-export type ConfigurablePhase = Exclude<Phase, "lobby" | "gameOver">;
+export type TrialPhase = "trialDefense" | "trialVote";
+export type ConfigurablePhase = Exclude<Phase, "lobby" | "gameOver" | TrialPhase>;
+export type PhaseDurations = Record<ConfigurablePhase, number> &
+  Partial<Record<TrialPhase, number>>;
 
 export type NightActionKind =
   | "kill"
@@ -103,7 +110,7 @@ export interface RoomConfig {
   minPlayers: number;
   maxPlayers: number;
   roleCounts: Record<RoleId, number>;
-  phaseDurations: Record<ConfigurablePhase, number>;
+  phaseDurations: PhaseDurations;
   whisperBudget: number;
   tieRule: TieRule;
   revealRoleOnVote: boolean;
@@ -153,6 +160,11 @@ export interface RoomState {
   nightActions: Record<PlayerId, NightAction | undefined>;
   votes: Record<PlayerId, PlayerId | null>;
   voteTally: Record<PlayerId, number> | null;
+  trial?: {
+    accusedId: PlayerId;
+    nominationRemainingMs: number;
+    votes: Partial<Record<PlayerId, TrialVerdict>>;
+  };
   revoteUsed: boolean;
   revoteCandidates: PlayerId[] | null;
   eliminatedIds: PlayerId[];
@@ -187,7 +199,7 @@ export interface PublicRoomConfig {
   rolePreset: "default" | "custom";
   minPlayers: number;
   maxPlayers: number;
-  phaseDurations: Record<ConfigurablePhase, number>;
+  phaseDurations: PhaseDurations;
   whisperBudget: number;
   tieRule: TieRule;
   revealRoleOnVote: boolean;
@@ -234,6 +246,11 @@ export interface PlayerView {
   mafiaKill?: MafiaKillView | null;
   yourVote: PlayerId | null;
   voteTally: Record<PlayerId, number> | null;
+  trial?: {
+    accusedId: PlayerId;
+    canVote: boolean;
+    yourVerdict: TrialVerdict | null;
+  };
   eliminatedIds: PlayerId[];
   winner: Winner | null;
   whispers: WhisperThreadView[];
@@ -287,7 +304,8 @@ export type Command =
       targetId: PlayerId;
     }
   | { type: "submitDayAction"; kind: DayActionKind }
-  | { type: "castVote"; targetId: PlayerId }
+  | { type: "castVote"; targetId: PlayerId | null }
+  | { type: "castTrialVote"; verdict: TrialVerdict }
   | { type: "sendWhisper"; toPlayerId: PlayerId; text: string }
   | { type: "sendGraveyardMessage"; text: string }
   | { type: "updateConfig"; config: RoomConfig }

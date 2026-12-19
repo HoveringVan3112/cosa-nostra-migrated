@@ -1,3 +1,5 @@
+import type { Phase as CorePhase, PhaseDurations as CorePhaseDurations } from "@/game-core/types";
+
 export type Faction = "mafia" | "town" | "neutral";
 
 export type RoleId =
@@ -14,15 +16,7 @@ export type RoleId =
   | "jester"
   | "executioner";
 
-export type Phase =
-  | "lobby"
-  | "roleReveal"
-  | "night"
-  | "nightReport"
-  | "dayDiscussion"
-  | "voting"
-  | "voteResult"
-  | "gameOver";
+export type Phase = CorePhase;
 
 export type AbilityPhase = "night" | "day" | "passive";
 
@@ -38,9 +32,9 @@ export interface RoleDef {
 
 export type FactionCounts = Record<Faction, number>;
 
-export type ConfigurablePhase = Exclude<Phase, "lobby" | "gameOver">;
+export type { ConfigurablePhase } from "@/game-core/types";
 
-export type PhaseDurations = Record<ConfigurablePhase, number>;
+export type PhaseDurations = CorePhaseDurations;
 
 export type RoomPreset = "default" | "custom";
 
