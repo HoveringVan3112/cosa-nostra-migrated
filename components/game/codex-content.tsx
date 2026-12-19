@@ -20,10 +20,11 @@ import {
 } from "@/components/ui/tabs";
 import { FactionBadge } from "@/components/game/faction-badge";
 import { useGame } from "@/components/game/game-provider";
+import { ORIGINAL_ROLE_IDS as ROLE_IDS } from "@/game-core/config";
 import { ROLES } from "@/components/game/data";
 import type { Faction, RoleId } from "@/components/game/types";
 
-const ROLE_IDS = Object.keys(ROLES) as RoleId[];
+
 const FACTIONS: Faction[] = ["mafia", "town", "neutral"];
 const RULE_KEYS = [
   "secret",

@@ -1,5 +1,6 @@
+import type { RuleAlertKey } from "./rules/alerts";
 import { z } from "zod";
-import { ROLE_IDS } from "./config";
+import { ALL_ROLE_IDS, ORIGINAL_ROLE_IDS } from "./config";
 import type { ClientFrame, ServerFrame } from "./types";
 
 const factionValues = ["mafia", "town", "neutral"] as const;
@@ -40,7 +41,7 @@ const rolePresetValues = ["default", "custom"] as const;
 
 export const playerIdSchema = z.string().min(1);
 export const roomCodeSchema = z.string().min(1);
-export const roleIdSchema = z.enum(ROLE_IDS);
+export const roleIdSchema = z.enum(ALL_ROLE_IDS);
 export const factionSchema = z.enum(factionValues);
 export const phaseSchema = z.enum(phaseValues);
 export const nightActionKindSchema = z.enum(nightActionKindValues);
@@ -74,6 +75,7 @@ export const roleCountsSchema = z
     villager: z.number().int().nonnegative(),
     jester: z.number().int().nonnegative(),
     executioner: z.number().int().nonnegative(),
+    ...Object.fromEntries(ORIGINAL_ROLE_IDS.filter((id) => !["godfather", "framer", "doctor", "bodyguard", "vigilante", "mayor", "jester", "executioner"].includes(id)).map((id) => [id, z.number().int().nonnegative().optional()])),
   })
   .strict();
 
@@ -93,6 +95,7 @@ export const phaseDurationsSchema = z
 export const roomConfigSchema = z
   .object({
     rolePreset: z.enum(rolePresetValues),
+    ruleset: z.literal("original").optional(),
     minPlayers: z.number().int(),
     maxPlayers: z.number().int(),
     roleCounts: roleCountsSchema,
@@ -103,10 +106,23 @@ export const roomConfigSchema = z
   })
   .strict();
 
+const alertKeySchema = z.string().min(1).max(64).transform((key) => key as RuleAlertKey);
+const abilityInputFields = {
+  abilityId: z.string().min(1).max(24),
+  groups: z.array(z.array(playerIdSchema).max(3)).max(2),
+  alertKey: alertKeySchema.optional(),
+};
+const abilitySchema = z.object({
+  id: z.string(),
+  slots: z.array(z.object({ ids: z.array(playerIdSchema), min: z.number(), max: z.number() }).strict()),
+  alertKeys: z.array(alertKeySchema).optional(),
+}).strict();
+
 export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("setReady") }).strict(),
   z.object({ type: z.literal("unsetReady") }).strict(),
   z.object({ type: z.literal("startGame") }).strict(),
+  z.object({ type: z.literal("submitAbility"), ...abilityInputFields }).strict(),
   z
     .object({
       type: z.literal("submitNightAction"),
@@ -185,8 +201,9 @@ export const clientFrameSchema = z.discriminatedUnion("type", [
 ]);
 
 export const winnerSchema = z.discriminatedUnion("faction", [
-  z.object({ faction: z.literal("mafia") }).strict(),
-  z.object({ faction: z.literal("town") }).strict(),
+  z.object({ faction: z.literal("mafia"), playerIds: z.array(playerIdSchema).optional() }).strict(),
+  z.object({ faction: z.literal("town"), playerIds: z.array(playerIdSchema).optional() }).strict(),
+  z.object({ faction: z.literal("draw"), playerIds: z.array(playerIdSchema) }).strict(),
   z
     .object({
       faction: z.literal("neutral"),
@@ -213,6 +230,7 @@ export const playerSummarySchema = z
 export const publicRoomConfigSchema = z
   .object({
     rolePreset: z.enum(rolePresetValues),
+    ruleset: z.literal("original").optional(),
     minPlayers: z.number().int(),
     maxPlayers: z.number().int(),
     phaseDurations: phaseDurationsSchema,
@@ -296,6 +314,8 @@ export const playerViewSchema = z
     yourRole: roleIdSchema,
     yourFaction: factionSchema,
     yourAction: nightActionSchema.nullable(),
+    abilities: z.array(abilitySchema).optional(),
+    abilitySelection: z.object(abilityInputFields).strict().optional(),
     yourDayActions: z.array(dayActionKindSchema),
     yourTarget: playerSummarySchema.nullable(),
     yourShotsLeft: z.number().int().nonnegative(),

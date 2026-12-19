@@ -1,9 +1,9 @@
+import type { RoleCounts } from "@/game-core/types";
 import type {
   Faction,
   FactionCounts,
   PhaseDurations,
   RoomConfig,
-  RoleId,
 } from "./types";
 import { DEFAULT_TRIAL_DURATIONS, minimumPhaseDuration } from "@/game-core/config";
 
@@ -34,7 +34,8 @@ export const DEFAULT_PHASE_DURATIONS: PhaseDurations = {
   ...DEFAULT_TRIAL_DURATIONS,
 };
 
-export type FactionError = "sum" | "mafia" | "town" | "neutral";
+export const MAX_MAFIA_SEATS = 7;
+export type FactionError = "sum" | "mafia" | "mafiaMax" | "town" | "neutral";
 
 export function defaultFactionCounts(playerCount: number): FactionCounts {
   const mafia = Math.max(1, Math.floor(playerCount / 4));
@@ -46,7 +47,7 @@ export function defaultFactionCounts(playerCount: number): FactionCounts {
 
 export function deriveRoleCounts(
   factions: FactionCounts,
-): Record<RoleId, number> {
+): RoleCounts {
   const consigliere = factions.mafia >= 3 ? 1 : 0;
   const detective = factions.town >= 1 ? 1 : 0;
   const doctor = factions.town >= 2 ? 1 : 0;
@@ -93,6 +94,7 @@ export function validateFactionCounts(
   const errors: FactionError[] = [];
 
   if (factions.mafia < 1) errors.push("mafia");
+  if (factions.mafia > MAX_MAFIA_SEATS) errors.push("mafiaMax");
   if (factions.town < 1) errors.push("town");
   if (factions.neutral > 2) errors.push("neutral");
   if (factionTotal(factions) !== playerCount) errors.push("sum");
@@ -123,7 +125,7 @@ export function buildRoomConfig({
   playerCount: number;
   factionPreset: RoomConfig["factionPreset"];
   factionCounts: FactionCounts;
-  roleCounts?: Record<RoleId, number>;
+  roleCounts?: RoleCounts;
   timerPreset: RoomConfig["timerPreset"];
   phaseDurations: PhaseDurations;
 }): RoomConfig {

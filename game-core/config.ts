@@ -3,9 +3,14 @@ import type {
   EngineError,
   EngineErrorCode,
   Faction,
+  LegacyRoleId,
+  OriginalRoleId,
+  RoleCounts,
   RoleId,
   RoomConfig,
 } from "./types";
+import { ALL_ROLE_IDS as RULE_ROLE_IDS, ROLE_REGISTRY } from "./rules/roles";
+import type { RoleId as RuleRoleId } from "./rules/types";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 16;
@@ -23,7 +28,18 @@ export const ROLE_IDS = [
   "villager",
   "jester",
   "executioner",
-] as const satisfies readonly RoleId[];
+] as const satisfies readonly LegacyRoleId[];
+
+export function toOriginalRoleId(id: RuleRoleId): OriginalRoleId {
+  return id.toLowerCase() as OriginalRoleId;
+}
+
+export function toRuleRoleId(id: OriginalRoleId): RuleRoleId {
+  return id.toUpperCase() as RuleRoleId;
+}
+
+export const ORIGINAL_ROLE_IDS = RULE_ROLE_IDS.map(toOriginalRoleId);
+export const ALL_ROLE_IDS = [...new Set<RoleId>([...ROLE_IDS, ...ORIGINAL_ROLE_IDS])];
 
 export interface RoleMeta {
   faction: Faction;
@@ -32,7 +48,7 @@ export interface RoleMeta {
   descriptionKey: string;
 }
 
-export const ROLE_META: Record<RoleId, RoleMeta> = {
+const LEGACY_ROLE_META: Record<LegacyRoleId, RoleMeta> = {
   godfather: {
     faction: "mafia",
     activeAtNight: true,
@@ -107,6 +123,21 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
   },
 };
 
+export const ORIGINAL_ROLE_META = Object.fromEntries(ORIGINAL_ROLE_IDS.map((id) => {
+  const role = ROLE_REGISTRY[toRuleRoleId(id)];
+  return [id, {
+    faction: role.faction.toLowerCase() as Faction,
+    activeAtNight: role.abilities.some((ability) => ability.nightAbility),
+    nameKey: `Roles.${id}.name`,
+    descriptionKey: `Roles.${id}.short`,
+    unique: role.unique,
+    difficult: role.difficult,
+    hasDayAbility: role.abilities.some((ability) => !ability.nightAbility),
+  }];
+})) as Record<OriginalRoleId, RoleMeta & { unique: boolean; difficult: boolean; hasDayAbility: boolean }>;
+
+export const ROLE_META: Record<RoleId, RoleMeta> = { ...ORIGINAL_ROLE_META, ...LEGACY_ROLE_META };
+
 export const PLAYER_COLORS = [
   "bg-rose-500/15 text-rose-300",
   "bg-amber-500/15 text-amber-300",
@@ -158,7 +189,7 @@ export const DEFAULT_PHASE_DURATIONS: Record<ConfigurablePhase, number> = {
 
 export function defaultRoleCountsFor(
   playerCount: number,
-): Record<RoleId, number> | null {
+): Record<LegacyRoleId, number> | null {
   if (
     !Number.isInteger(playerCount) ||
     playerCount < MIN_PLAYERS ||
@@ -198,7 +229,7 @@ export function defaultRoleCountsFor(
   };
 }
 
-export function createDefaultRoleCounts(): Record<RoleId, number> {
+export function createDefaultRoleCounts(): Record<LegacyRoleId, number> {
   return defaultRoleCountsFor(MIN_PLAYERS) ?? {
     godfather: 1,
     consigliere: 0,
@@ -227,9 +258,10 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
 };
 
 export function cloneRoleCounts(
-  roleCounts: Record<RoleId, number>,
-): Record<RoleId, number> {
+  roleCounts: RoleCounts,
+): RoleCounts {
   return {
+    ...Object.fromEntries(ORIGINAL_ROLE_IDS.filter((id) => roleCounts[id] !== undefined).map((id) => [id, roleCounts[id]])),
     godfather: roleCounts.godfather,
     consigliere: roleCounts.consigliere,
     framer: roleCounts.framer,
@@ -264,6 +296,7 @@ export function clonePhaseDurations(
 export function cloneRoomConfig(config: RoomConfig): RoomConfig {
   return {
     rolePreset: config.rolePreset,
+    ...(config.ruleset ? { ruleset: config.ruleset } : {}),
     minPlayers: config.minPlayers,
     maxPlayers: config.maxPlayers,
     roleCounts: cloneRoleCounts(config.roleCounts),
@@ -291,10 +324,6 @@ function isInteger(value: number): boolean {
   return Number.isInteger(value);
 }
 
-function sumRoleCounts(roleCounts: Record<RoleId, number>): number {
-  return ROLE_IDS.reduce((total, roleId) => total + roleCounts[roleId], 0);
-}
-
 export function validateConfig(
   config: RoomConfig,
   opts: ValidateConfigOptions,
@@ -317,45 +346,37 @@ export function validateConfig(
     });
   }
 
-  for (const roleId of ROLE_IDS) {
-    const count = config.roleCounts[roleId];
-    if (!isInteger(count) || count < 0) {
+  const original = config.ruleset === "original";
+  if (config.ruleset !== undefined && !original) {
+    return configError("INVALID_CONFIG", "Errors.invalidConfig", { reason: "ruleset" });
+  }
+  const eligible = new Set<RoleId>(original ? ORIGINAL_ROLE_IDS : ROLE_IDS);
+  let total = 0;
+  let town = 0;
+  for (const roleId of ALL_ROLE_IDS) {
+    const count = config.roleCounts[roleId] === undefined && (original || !eligible.has(roleId))
+      ? 0
+      : config.roleCounts[roleId];
+    if (count === undefined || !isInteger(count) || count < 0 || (count > 0 && !eligible.has(roleId))) {
       return configError("INVALID_CONFIG", "Errors.invalidConfig", {
         reason: "roleCounts",
         role: roleId,
       });
     }
+    if (original && ORIGINAL_ROLE_META[roleId as OriginalRoleId]?.unique && count > 1) {
+      return configError("INVALID_CONFIG", "Errors.invalidConfig", { reason: "uniqueRole", role: roleId });
+    }
+    total += count;
+    if (ROLE_META[roleId].faction === "town") town += count;
   }
 
-  const mafia =
-    config.roleCounts.godfather +
-    config.roleCounts.consigliere +
-    config.roleCounts.framer;
-  if (mafia < 1) {
-    return configError("INVALID_CONFIG", "Errors.invalidConfig", {
-      reason: "noMafia",
-    });
-  }
-  // Every role except the Godfather may appear more than once in a custom
-  // room. The wizard decides how many copies are used.
   if (config.roleCounts.godfather !== 1) {
     return configError("INVALID_CONFIG", "Errors.invalidConfig", {
-      reason: "godfatherCount",
+      reason: config.roleCounts.godfather === 0 ? "noMafia" : "godfatherCount",
     });
   }
-
-  const town =
-    config.roleCounts.villager +
-    config.roleCounts.detective +
-    config.roleCounts.doctor +
-    config.roleCounts.bodyguard +
-    config.roleCounts.roleblocker +
-    config.roleCounts.vigilante +
-    config.roleCounts.mayor;
   if (town < 1) {
-    return configError("INVALID_CONFIG", "Errors.invalidConfig", {
-      reason: "noTown",
-    });
+    return configError("INVALID_CONFIG", "Errors.invalidConfig", { reason: "noTown" });
   }
 
   const { trialDefense, trialVote } = config.phaseDurations;
@@ -419,7 +440,6 @@ export function validateConfig(
       });
     }
 
-    const total = sumRoleCounts(config.roleCounts);
     if (total !== opts.playerCount) {
       return configError("ROLE_COUNT_MISMATCH", "Errors.roleCountMismatch", {
         expected: opts.playerCount,

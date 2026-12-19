@@ -3,11 +3,12 @@
 import { Dices, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
-  FACTION_ROLE_IDS,
+  ORIGINAL_FACTION_ROLES,
   canDisableRole,
   requiresDuplicates,
   type RolePool,
 } from "@/game-core/role-selection";
+import type { RoleCounts } from "@/game-core/types";
 import type { FactionCounts, RoleId } from "@/components/game/types";
 import { FACTION_KEYS } from "@/components/game/room-config";
 import { ROLES } from "@/components/game/data";
@@ -38,12 +39,12 @@ export function RoleSelection({
   onToggle: (roleId: RoleId, enabled: boolean) => void;
   allowDuplicates: boolean;
   onAllowDuplicatesChange: (enabled: boolean) => void;
-  roleCounts: Record<RoleId, number>;
+  roleCounts: RoleCounts;
   onShuffle: () => void;
 }) {
   const t = useTranslations("CreateRoom");
   const rolesT = useTranslations("Roles");
-  const duplicatesRequired = requiresDuplicates(seats, pool);
+  const duplicatesRequired = requiresDuplicates(seats, pool, true);
 
   return (
     <div className="space-y-4">
@@ -98,12 +99,12 @@ export function RoleSelection({
               </div>
 
               <div className="mt-2 space-y-1">
-                {FACTION_ROLE_IDS[faction].map((roleId) => {
+                {ORIGINAL_FACTION_ROLES[faction].map((roleId) => {
                   const isGodfather = roleId === "godfather";
                   const locked =
                     isGodfather ||
                     (pool[roleId] &&
-                      !canDisableRole(roleId, seats, pool));
+                      !canDisableRole(roleId, seats, pool, true));
 
                   return (
                     <label

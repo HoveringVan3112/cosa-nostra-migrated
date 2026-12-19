@@ -1,20 +1,8 @@
-import type { Phase as CorePhase, PhaseDurations as CorePhaseDurations } from "@/game-core/types";
+import type { Phase as CorePhase, PhaseDurations as CorePhaseDurations, RoleId as CoreRoleId, RoleCounts } from "@/game-core/types";
 
 export type Faction = "mafia" | "town" | "neutral";
 
-export type RoleId =
-  | "godfather"
-  | "consigliere"
-  | "framer"
-  | "detective"
-  | "doctor"
-  | "bodyguard"
-  | "roleblocker"
-  | "vigilante"
-  | "mayor"
-  | "villager"
-  | "jester"
-  | "executioner";
+export type RoleId = CoreRoleId;
 
 export type Phase = CorePhase;
 
@@ -42,7 +30,7 @@ export interface RoomConfig {
   playerCount: number;
   factionPreset: RoomPreset;
   factionCounts: FactionCounts;
-  roleCounts: Record<RoleId, number>;
+  roleCounts: RoleCounts;
   timerPreset: RoomPreset;
   phaseDurations: PhaseDurations;
 }

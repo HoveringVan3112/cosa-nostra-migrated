@@ -524,3 +524,23 @@ pnpm test:e2e
 pnpm build
 pnpm build:realtime
 ```
+
+## 11. Original rules release
+
+The room wizard creates rooms with the original 24-role ruleset. The same
+WebSocket connection and snapshot store carry the additional state for role
+abilities, nominations, and trials. Play starts with Night 0. Trial defense and
+verdict durations are configurable in the wizard and default to 60 and 10
+seconds.
+
+Deploy both images from the same commit. Use a fresh `room-data` volume for the
+cutover and keep the previous deployment and its volume available for rollback.
+The Next.js snapshot store does not import data from the original application.
+Existing Next.js rooms created without the original ruleset retain their
+previous rules when opened with the new images.
+
+After both services are healthy, create a room through the wizard and join it
+from independent browser sessions. Start the game, confirm the opening-night
+abilities resolve, and verify that a majority starts a trial. Check that the
+accused cannot cast a verdict and that refreshing restores the voter’s
+selection. Run this smoke test in a disposable room.

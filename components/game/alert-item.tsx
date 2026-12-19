@@ -40,11 +40,11 @@ export function AlertItem({
 }) {
   const t = useTranslations();
   const Icon = ICONS[alert.kind];
-  const roleId = alert.params?.roleId;
-  const params =
-    typeof roleId === "string"
-      ? { ...alert.params, role: t(`Roles.${roleId}.name`) }
-      : alert.params;
+  const params = { ...alert.params };
+  for (const key of ["roleId", "firstRoleId", "secondRoleId", "thirdRoleId"]) {
+    const roleId = params[key];
+    if (typeof roleId === "string") params[key.slice(0, -2)] = t(`Roles.${roleId}.name`);
+  }
 
   return (
     <div

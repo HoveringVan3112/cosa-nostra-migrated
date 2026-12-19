@@ -1,5 +1,18 @@
 import {
+  clearOriginalAbility,
+  enterOriginalPhase,
+  originalAlertParams,
+  originalNightReady,
+  originalWinner,
+  recordOriginalExecution,
+  resolveOriginalNight,
+  startOriginalGame,
+  submitOriginalAbility,
+} from "./original";
+import { getEligibleVoters, getVoteWeight } from "./rules/voting";
+import {
   DEFAULT_TRIAL_DURATIONS,
+  toOriginalRoleId,
   MIN_PLAYERS,
   PLAYER_COLORS,
   ROLE_IDS,
@@ -40,6 +53,7 @@ export interface CreateRoomStateInput {
   hostId: PlayerId;
   hostName: string;
   hostTokenHash: string;
+  wantsSimpleRole?: boolean;
   seed: number;
   now: number;
   config: RoomConfig;
@@ -156,9 +170,25 @@ function addAlertToAllPlayers(
   }
 }
 
+function flushOriginalAlerts(state: RoomState, now: number): void {
+  for (const player of state.original?.players ?? []) {
+    for (const alert of player.alerts.splice(0)) {
+      addAlert(state, player.id, {
+        kind: "system",
+        round: state.round,
+        titleKey: alert.spyCopies ? "RuleAlerts.spyTitle" : "RuleAlerts.title",
+        detailKey: `RuleAlerts.${alert.key}`,
+        params: originalAlertParams(alert),
+      }, now);
+    }
+  }
+}
+
 function enterPhase(state: RoomState, phase: RoomState["phase"], now: number): void {
   state.phase = phase;
   state.readyIds = [];
+  enterOriginalPhase(state, now);
+  if (phase === "voting") flushOriginalAlerts(state, now);
 
   if (phase === "lobby" || phase === "gameOver") {
     state.phaseEndsAt = null;
@@ -236,6 +266,11 @@ function maybeAutoAdvance(state: RoomState, now: number): void {
     return;
   }
 
+  if (state.phase === "night" && state.original) {
+    if (originalNightReady(state)) advancePhaseMutable(state, now);
+    return;
+  }
+
   if (state.phase === "trialDefense") return;
   if (state.phase === "trialVote") {
     const trial = state.trial;
@@ -254,7 +289,13 @@ function maybeAutoAdvance(state: RoomState, now: number): void {
   }
 }
 
-function assignRoles(state: RoomState): EngineError | null {
+function assignRoles(state: RoomState, now: number): EngineError | null {
+  if (state.config.ruleset === "original") {
+    startOriginalGame(state);
+    flushOriginalAlerts(state, now);
+    return null;
+  }
+
   const expectedPlayers = state.players.length;
   const totalRoles = ROLE_IDS.reduce(
     (total, roleId) => total + state.config.roleCounts[roleId],
@@ -806,10 +847,15 @@ function addVoteAlert(
 }
 
 export function usesTrialVoting(state: RoomState): boolean {
-  return state.config.phaseDurations.trialDefense !== undefined;
+  return state.config.ruleset === "original" || state.config.phaseDurations.trialDefense !== undefined;
+}
+
+export function canNominate(state: RoomState, player: ServerPlayer): boolean {
+  return state.original ? getEligibleVoters(state.original).includes(player.id) : player.alive;
 }
 
 function voteWeight(state: RoomState, player: ServerPlayer): number {
+  if (state.original) return getVoteWeight(state.original, player.id);
   return player.roleId === "mayor" && state.revealedPlayerIds.includes(player.id)
     ? 3
     : 1;
@@ -819,7 +865,7 @@ export function nominationTally(state: RoomState): Record<PlayerId, number> {
   const tally: Record<PlayerId, number> = Object.create(null);
   for (const player of state.players) {
     const targetId = state.votes[player.id];
-    if (player.alive && targetId) {
+    if (targetId && canNominate(state, player)) {
       tally[targetId] = (tally[targetId] ?? 0) + voteWeight(state, player);
     }
   }
@@ -829,7 +875,7 @@ export function nominationTally(state: RoomState): Record<PlayerId, number> {
 function nominateAccused(state: RoomState, now: number): void {
   const tally = nominationTally(state);
   const living = state.players.filter((player) => player.alive);
-  const weight = living.reduce((total, player) => total + voteWeight(state, player), 0);
+  const weight = state.players.filter((player) => canNominate(state, player)).reduce((total, player) => total + voteWeight(state, player), 0);
   const accused = living.find((player) => (tally[player.id] ?? 0) > weight / 2);
   if (!accused) return;
 
@@ -842,7 +888,7 @@ function nominateAccused(state: RoomState, now: number): void {
 }
 
 function trialVoters(state: RoomState): ServerPlayer[] {
-  return state.players.filter((player) => player.alive && player.id !== state.trial?.accusedId);
+  return state.players.filter((player) => canNominate(state, player) && player.id !== state.trial?.accusedId);
 }
 
 function beginNextNight(state: RoomState, now: number): void {
@@ -857,9 +903,10 @@ function resolveTrial(state: RoomState, now: number): void {
     return;
   }
 
+  const voters = trialVoters(state);
   let guilty = 0;
   let innocent = 0;
-  for (const player of trialVoters(state)) {
+  for (const player of voters) {
     const verdict = trial.votes[player.id];
     if (verdict === "guilty") guilty += voteWeight(state, player);
     if (verdict === "innocent") innocent += voteWeight(state, player);
@@ -875,7 +922,14 @@ function resolveTrial(state: RoomState, now: number): void {
   const eliminated = eliminatePlayer(state, trial.accusedId, "vote");
   if (eliminated) {
     addVoteAlert(state, eliminated, now);
-    state.winner = detectWinner(state, "vote", [eliminated]);
+    if (state.original) {
+      recordOriginalExecution(state, eliminated.id, voters
+        .filter((player) => trial.votes[player.id] === "guilty")
+        .map((player) => player.id));
+      state.winner = originalWinner(state);
+    } else {
+      state.winner = detectWinner(state, "vote", [eliminated]);
+    }
     if (state.winner) {
       announceWinner(state, now);
       enterPhase(state, "gameOver", now);
@@ -973,7 +1027,33 @@ function advancePhaseMutable(state: RoomState, now: number): boolean {
       enterPhase(state, "night", now);
       return true;
     case "night":
-      resolveNight(state, now);
+      if (state.original) {
+        const result = resolveOriginalNight(state);
+        for (const player of result.players) {
+          player.alerts.push(...(result.alerts.get(player.id) ?? []));
+        }
+        flushOriginalAlerts(state, now);
+        for (const death of result.deaths) {
+          const seat = state.players.find((player) => player.id === death.playerId);
+          if (!seat) continue;
+          seat.eliminatedAt = { phase: "night", round: state.round, cause: "night" };
+          state.eliminatedIds.push(seat.id);
+          addAlertToAllPlayers(state, {
+            kind: "kill", round: state.round, titleKey: "Alerts.killed.title",
+            detailKey: "RuleAlerts.death", params: {
+              player: seat.name, roleId: toOriginalRoleId(death.displayRoleId ?? death.roleId),
+            },
+          }, now);
+        }
+        state.pendingNightResult = {
+          deaths: result.deaths.map((death) => death.playerId), saved: [],
+          investigations: {}, exactInvestigations: {},
+        };
+        state.winner = originalWinner(state);
+        if (state.winner) announceWinner(state, now);
+      } else {
+        resolveNight(state, now);
+      }
       enterPhase(state, "nightReport", now);
       return true;
     case "nightReport":
@@ -1066,6 +1146,7 @@ export function createRoomState(input: CreateRoomStateInput): RoomState {
   const host: ServerPlayer = {
     id: input.hostId,
     tokenHash: input.hostTokenHash,
+    ...(input.wantsSimpleRole ? { wantsSimpleRole: true } : {}),
     name,
     roleId: "villager",
     faction: "town",
@@ -1115,6 +1196,7 @@ export function addPlayer(
     tokenHash: string;
     now: number;
     color?: string;
+    wantsSimpleRole?: boolean;
   },
 ): AddPlayerResult {
   if (state.phase !== "lobby") {
@@ -1152,6 +1234,7 @@ export function addPlayer(
   const player: ServerPlayer = {
     id: input.id,
     tokenHash: input.tokenHash,
+    ...(input.wantsSimpleRole ? { wantsSimpleRole: true } : {}),
     name,
     roleId: "villager",
     faction: "town",
@@ -1273,6 +1356,7 @@ function handleUnsetReady(
 
   state.readyIds = state.readyIds.filter((id) => id !== player.id);
 
+  if (state.phase === "night" && state.original) clearOriginalAbility(state, playerId);
   if (state.phase === "night") {
     const action = state.nightActions[player.id];
     if (action?.kind === "shoot" && player.roleId === "vigilante") {
@@ -1359,7 +1443,7 @@ function handleStartGame(
     state.players.map((player) => [player.id, []] as const),
   );
 
-  const assignError = assignRoles(state);
+  const assignError = assignRoles(state, now);
   if (assignError) {
     return assignError;
   }
@@ -1409,6 +1493,7 @@ function handleSubmitDayAction(
 
   if (command.kind === "reveal") {
     state.revealedPlayerIds.push(player.id);
+    if (state.original) state.original.mayorRevealed = true;
     addAlertToAllPlayers(
       state,
       {
@@ -1507,7 +1592,7 @@ function handleCastVote(
   }
 
   const player = state.players.find((candidate) => candidate.id === playerId);
-  if (!player || !player.alive) {
+  if (!player || !canNominate(state, player)) {
     return engineError("NOT_ALIVE", "Errors.notAlive");
   }
 
@@ -1576,7 +1661,8 @@ function handleSendWhisper(
     state.phase !== "nightReport" &&
     state.phase !== "dayDiscussion" &&
     state.phase !== "voting" &&
-    state.phase !== "voteResult"
+    state.phase !== "voteResult" &&
+    !(state.original && (state.phase === "trialDefense" || state.phase === "trialVote"))
   ) {
     return engineError("WRONG_PHASE", "Errors.wrongPhase", {
       phase: state.phase,
@@ -1599,7 +1685,11 @@ function handleSendWhisper(
     return engineError("INVALID_TARGET", "Errors.invalidTarget");
   }
 
-  const text = cleanText(command.text);
+  if (state.original && [player.id, recipient.id].some((id) => state.revealedPlayerIds.includes(id))) {
+    return engineError("NOT_AUTHORISED", "Errors.notAuthorised");
+  }
+
+  const text = cleanText(command.text).slice(0, state.original ? 300 : MAX_TEXT_LENGTH);
   if (text.length < 1 || text.length > MAX_TEXT_LENGTH) {
     return engineError("INVALID_TEXT", "Errors.invalidText", {
       min: 1,
@@ -1608,7 +1698,7 @@ function handleSendWhisper(
   }
 
   const sent = state.whispersSentThisDay[player.id] ?? 0;
-  if (sent >= state.config.whisperBudget) {
+  if (!state.original && sent >= state.config.whisperBudget) {
     return engineError("BUDGET_EXHAUSTED", "Errors.whisperBudgetExhausted", {
       budget: state.config.whisperBudget,
     });
@@ -1654,8 +1744,11 @@ function handleSendGraveyardMessage(
   if (!player) {
     return engineError("PLAYER_NOT_FOUND", "Errors.playerNotFound");
   }
-  if (player.alive) {
+  if (player.alive && !(state.original && player.roleId === "medium")) {
     return engineError("NOT_DEAD", "Errors.onlyDead");
+  }
+  if (state.original && (state.phase === "voting" || state.phase === "trialVote")) {
+    return engineError("WRONG_PHASE", "Errors.wrongPhase", { phase: state.phase });
   }
 
   const text = cleanText(textInput);
@@ -1690,7 +1783,7 @@ function handleUpdateConfig(
     });
   }
 
-  const config = normalizeConfig(configInput, state.players.length);
+  const config = normalizeConfig({ ...configInput, ruleset: state.config.ruleset }, state.players.length);
   const validation = validateConfig(config, {
     stage: "create",
     playerCount: state.players.length,
@@ -1728,10 +1821,17 @@ export function reduce(
       commandError = handleStartGame(next, player.id, now);
       break;
     case "submitNightAction":
-      commandError = handleSubmitNightAction(next, player.id, command, now);
+      commandError = next.original
+        ? engineError("NOT_YOUR_TURN", "Errors.notYourTurn")
+        : handleSubmitNightAction(next, player.id, command, now);
       break;
     case "submitDayAction":
       commandError = handleSubmitDayAction(next, player.id, command, now);
+      break;
+    case "submitAbility":
+      if (!submitOriginalAbility(next, player.id, command)) {
+        commandError = engineError("INVALID_TARGET", "Errors.invalidTarget");
+      }
       break;
     case "castVote":
       commandError = handleCastVote(next, player.id, command.targetId);

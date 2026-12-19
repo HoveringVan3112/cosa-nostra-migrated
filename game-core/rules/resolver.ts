@@ -98,9 +98,12 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
       addAlert(witch.id, ruleAlert('witchControlledRole', { roleId: actor.roleId }));
       addAlert(actor.id, ALERTS.witchMindControlled);
       const targets = castAction?.targets ?? [];
-      if (targets.length === 0) continue;
+      if (!castAction) continue;
       const idx = nightActions.findIndex(a => a.actorId === actor.id);
-      const controlled = { actorId: actor.id, abilityId: ability.id, targets: [...targets], locked: true };
+      const controlled = {
+        actorId: actor.id, abilityId: ability.id, targets: [...targets], locked: true,
+        ...(castAction.mafiaMemberId ? { mafiaMemberId: castAction.mafiaMemberId } : {}),
+      };
       if (idx >= 0) nightActions[idx] = controlled;
       else nightActions.push(controlled);
     } else if (witch.witchSpell === 'NECROMANCY') {
@@ -451,6 +454,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     if (!targetId) continue;
     const target = findPlayer(players, targetId);
     if (!target || !target.alive) continue;
+    addVisit(actor.id, targetId);
     const result = tryAttack(actor.id, targetId, 'Shot by a Vigilante');
     if (result === 'killed') {
       addAlert(actor.id, ALERTS.vigilanteSuccess);

@@ -6,7 +6,7 @@ import {
   findPlayerByTokenHash,
   validateConfig,
 } from "../../game-core";
-import type { RoleId, RoomConfig, RoomState } from "../../game-core/types";
+import type { RoleCounts, RoomConfig, RoomState } from "../../game-core/types";
 import type {
   CreateRoomRequest,
   HealthInfo,
@@ -104,6 +104,7 @@ export class RoomRegistry {
         hostId: playerId,
         hostName: name,
         hostTokenHash: hashToken(token),
+        wantsSimpleRole: input.wantsSimpleRole,
         seed: createSeed(),
         now,
         config,
@@ -168,6 +169,7 @@ export class RoomRegistry {
     rawCode: string,
     rawName: string,
     token?: string,
+    wantsSimpleRole?: boolean,
   ): Promise<RoomIdentity> {
     const code = rawCode.toUpperCase();
     const room = this.rooms.get(code);
@@ -198,6 +200,7 @@ export class RoomRegistry {
       id: playerId,
       name,
       tokenHash: hashToken(newToken),
+      wantsSimpleRole,
       now: Date.now(),
     });
 
@@ -336,7 +339,7 @@ function normalizeName(input: string): string {
   return name;
 }
 
-function zeroRoleCounts(): Record<RoleId, number> {
+function zeroRoleCounts(): RoleCounts {
   return {
     godfather: 0,
     consigliere: 0,

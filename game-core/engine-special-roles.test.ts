@@ -25,7 +25,7 @@ import {
 type RoleOverrides = Partial<Record<RoleId, number>>;
 
 /** Every role key is present so custom configs never leave a role undefined. */
-const ZERO_ROLE_COUNTS: Record<RoleId, number> = {
+const ZERO_ROLE_COUNTS: RoomConfig["roleCounts"] = {
   godfather: 0,
   consigliere: 0,
   framer: 0,

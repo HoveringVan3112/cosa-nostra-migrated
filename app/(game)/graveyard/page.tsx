@@ -15,23 +15,26 @@ function GraveyardContent() {
   const {
     state,
     you,
+    view,
     getPlayer,
     sendGraveyardMessage,
     markGraveyardRead,
   } = useGame();
+  const canRead = !you.alive || (view?.config.ruleset === "original" && you.roleId === "medium");
+  const canSend = canRead && !(view?.config.ruleset === "original" && (state.phase === "voting" || state.phase === "trialVote"));
   const [text, setText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (you.alive) return;
+    if (!canRead) return;
     markGraveyardRead();
-  }, [you.alive, markGraveyardRead]);
+  }, [canRead, markGraveyardRead]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [state.graveyard.length]);
 
-  if (you.alive) {
+  if (!canRead) {
     return (
       <div className="flex min-h-[60dvh] flex-col">
         <Link
@@ -125,7 +128,7 @@ function GraveyardContent() {
         className="sticky bottom-20 rounded-xl border bg-background p-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!text.trim()) return;
+          if (!canSend || !text.trim()) return;
           sendGraveyardMessage(text);
           setText("");
         }}
@@ -140,7 +143,7 @@ function GraveyardContent() {
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                if (!text.trim()) return;
+                if (!canSend || !text.trim()) return;
                 sendGraveyardMessage(text);
                 setText("");
               }
@@ -150,7 +153,7 @@ function GraveyardContent() {
             type="submit"
             size="icon"
             className="size-11 shrink-0"
-            disabled={!text.trim()}
+            disabled={!canSend || !text.trim()}
             aria-label={t("send")}
           >
             <Send className="size-4" />

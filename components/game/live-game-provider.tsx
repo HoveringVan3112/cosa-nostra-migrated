@@ -8,12 +8,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { DEFAULT_TRIAL_DURATIONS, defaultRoleCountsFor } from "@/game-core/config";
+import { DEFAULT_TRIAL_DURATIONS, ROLE_META, defaultRoleCountsFor } from "@/game-core/config";
 import type { TrialVerdict } from "@/game-core/rules/types";
 import type {
   AlertKind as ServerAlertKind,
   Command,
   NightActionKind,
+  OriginalAbilityInput,
+  RoleCounts,
   PlayerSummary,
   PlayerView,
   RoomConfig as ServerRoomConfig,
@@ -80,7 +82,7 @@ const EMPTY_YOU: Player = {
   color: "",
 };
 
-const ZERO_ROLE_COUNTS: Record<RoleId, number> = {
+const ZERO_ROLE_COUNTS: RoleCounts = {
   godfather: 0,
   consigliere: 0,
   framer: 0,
@@ -109,22 +111,13 @@ const KIND_BY_ROLE: Partial<Record<RoleId, NightActionKind>> = {
   vigilante: "shoot",
 };
 
-function factionCountsFromRoleCounts(
-  roleCounts: Record<RoleId, number>,
-): FactionCounts {
-  return {
-    mafia:
-      roleCounts.godfather + roleCounts.consigliere + roleCounts.framer,
-    town:
-      roleCounts.detective +
-      roleCounts.doctor +
-      roleCounts.bodyguard +
-      roleCounts.roleblocker +
-      roleCounts.vigilante +
-      roleCounts.mayor +
-      roleCounts.villager,
-    neutral: roleCounts.jester + roleCounts.executioner,
-  };
+function factionCountsFromRoleCounts(roleCounts: RoleCounts): FactionCounts {
+  const counts = { mafia: 0, town: 0, neutral: 0 };
+  for (const [id, count] of Object.entries(roleCounts)) {
+    const faction = ROLE_META[id as RoleId]?.faction;
+    if (faction) counts[faction] += count ?? 0;
+  }
+  return counts;
 }
 
 /** Format a server timestamp as local HH:MM. */
@@ -296,7 +289,7 @@ function toGameState({
             ),
           ) ?? null)
         : null,
-    winnerFaction: view.winner?.faction ?? null,
+    winnerFaction: view.winner?.faction === "draw" ? null : view.winner?.faction ?? null,
     whispers,
     whispersLeft: view.whispersLeft,
     alerts,
@@ -443,6 +436,7 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
         // The wizard resolves the actual role counts (randomized or custom),
         // so the server must preserve them instead of re-deriving defaults.
         rolePreset: "custom",
+        ruleset: "original",
         minPlayers: config.playerCount,
         maxPlayers: config.playerCount,
         roleCounts: { ...config.roleCounts },
@@ -452,7 +446,7 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
         revealRoleOnVote: true,
       };
 
-      const identity = await createRoomRequest(trimmed, serverConfig);
+      const identity = await createRoomRequest(trimmed, serverConfig, !allow);
       if (!mountedRef.current) return;
 
       setToken(identity.code, identity.token);
@@ -482,7 +476,7 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
       allowComplexRoles: boolean;
     }) => {
       const trimmed = name.trim();
-      const identity = await joinRoomRequest(code, trimmed, getToken(code));
+      const identity = await joinRoomRequest(code, trimmed, getToken(code), !allow);
       if (!mountedRef.current) return;
 
       setToken(identity.code, identity.token);
@@ -509,6 +503,10 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
   const markReady = useCallback(() => send({ type: "setReady" }), [send]);
   const unready = useCallback(() => send({ type: "unsetReady" }), [send]);
 
+  const submitAbility = useCallback(
+    (input: OriginalAbilityInput) => send({ type: "submitAbility", ...input }),
+    [send],
+  );
   const castVote = useCallback(
     (playerId: string) => send({ type: "castVote", targetId: playerId }),
     [send],
@@ -704,6 +702,7 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
       castVote,
       clearNomination,
       castTrialVote,
+      submitAbility,
       advancePhase,
       resetGame,
       sendWhisper,
@@ -740,6 +739,7 @@ export function LiveGameProvider({ children }: { children: ReactNode }) {
       castVote,
       clearNomination,
       castTrialVote,
+      submitAbility,
       advancePhase,
       resetGame,
       sendWhisper,

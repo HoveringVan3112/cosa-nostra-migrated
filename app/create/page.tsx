@@ -1,5 +1,7 @@
 "use client";
 
+import type { RoleCounts } from "@/game-core/types";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -75,13 +77,14 @@ export default function CreateRoomPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [roleTab, setRoleTab] = useState<RoleTab>("default");
-  const [rolePool, setRolePool] = useState<RolePool>(createFullRolePool);
+  const [rolePool, setRolePool] = useState<RolePool>(() => createFullRolePool(true));
   const [duplicatesPreferred, setDuplicatesPreferred] = useState(false);
-  const [roleCounts, setRoleCounts] = useState<Record<RoleId, number>>(
+  const [roleCounts, setRoleCounts] = useState<RoleCounts>(
     () =>
       resolveRoleCounts({
+        original: true,
         seats: defaultFactionCounts(DEFAULT_PLAYER_COUNT),
-        pool: createFullRolePool(),
+        pool: createFullRolePool(true),
         allowDuplicates: false,
         // Deterministic first paint so SSR and hydration agree; every actual
         // shuffle or edit uses Math.random in an event handler.
@@ -100,7 +103,7 @@ export default function CreateRoomPage() {
   const timerErrors =
     timerPreset === "custom" ? invalidPhaseDurations(customTimers) : [];
   const allowDuplicates =
-    duplicatesPreferred || requiresDuplicates(factions, rolePool);
+    duplicatesPreferred || requiresDuplicates(factions, rolePool, true);
   const roleTotal = Object.values(roleCounts).reduce(
     (sum, count) => sum + count,
     0,
@@ -125,10 +128,11 @@ export default function CreateRoomPage() {
     duplicates?: boolean;
   }) {
     const result = resolveRoleCounts({
+        original: true,
       seats,
       pool,
       allowDuplicates:
-        duplicates || requiresDuplicates(seats, pool),
+        duplicates || requiresDuplicates(seats, pool, true),
     });
 
     setRoleCounts(result.roleCounts);
@@ -163,7 +167,7 @@ export default function CreateRoomPage() {
   }
 
   function toggleRole(roleId: RoleId, enabled: boolean) {
-    if (!enabled && !canDisableRole(roleId, factions, rolePool)) return;
+    if (!enabled && !canDisableRole(roleId, factions, rolePool, true)) return;
 
     const nextPool = { ...rolePool, [roleId]: enabled };
     setRolePool(nextPool);
@@ -171,7 +175,7 @@ export default function CreateRoomPage() {
   }
 
   function changeAllowDuplicates(enabled: boolean) {
-    if (!enabled && requiresDuplicates(factions, rolePool)) return;
+    if (!enabled && requiresDuplicates(factions, rolePool, true)) return;
 
     setDuplicatesPreferred(enabled);
     rollRoles({ seats: factions, pool: rolePool, duplicates: enabled });

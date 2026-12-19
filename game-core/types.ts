@@ -1,10 +1,11 @@
-import type { TrialVerdict } from "./rules/types";
+import type { RuleAlertKey } from "./rules/alerts";
+import type { GameState as OriginalGameState, RoleId as RuleRoleId, TrialVerdict } from "./rules/types";
 
 export type PlayerId = string;
 
 export type RoomCode = string;
 
-export type RoleId =
+export type LegacyRoleId =
   | "godfather"
   | "consigliere"
   | "framer"
@@ -17,6 +18,10 @@ export type RoleId =
   | "villager"
   | "jester"
   | "executioner";
+
+export type OriginalRoleId = Lowercase<RuleRoleId>;
+export type RoleId = LegacyRoleId | OriginalRoleId;
+export type RoleCounts = Record<LegacyRoleId, number> & Partial<Record<OriginalRoleId, number>>;
 
 export type Faction = "mafia" | "town" | "neutral";
 
@@ -66,6 +71,7 @@ export interface ServerPlayer {
   tokenHash: string;
   name: string;
   roleId: RoleId;
+  wantsSimpleRole?: boolean;
   faction: Faction;
   alive: boolean;
   connected: boolean;
@@ -109,7 +115,8 @@ export interface RoomConfig {
   rolePreset: "default" | "custom";
   minPlayers: number;
   maxPlayers: number;
-  roleCounts: Record<RoleId, number>;
+  roleCounts: RoleCounts;
+  ruleset?: "original";
   phaseDurations: PhaseDurations;
   whisperBudget: number;
   tieRule: TieRule;
@@ -131,8 +138,9 @@ export interface NightResult {
 }
 
 export type Winner =
-  | { faction: "mafia" }
-  | { faction: "town" }
+  | { faction: "mafia"; playerIds?: PlayerId[] }
+  | { faction: "town"; playerIds?: PlayerId[] }
+  | { faction: "draw"; playerIds: PlayerId[] }
   | {
       faction: "neutral";
       playerId: PlayerId;
@@ -145,6 +153,7 @@ export interface NightReportView {
 
 export interface RoomState {
   schemaVersion: 1;
+  original?: OriginalGameState;
   code: RoomCode;
   hostId: PlayerId;
   phase: Phase;
@@ -196,6 +205,7 @@ export interface PlayerSummary {
 }
 
 export interface PublicRoomConfig {
+  ruleset?: "original";
   rolePreset: "default" | "custom";
   minPlayers: number;
   maxPlayers: number;
@@ -218,6 +228,18 @@ export interface MafiaKillView {
   submittedAt: number;
 }
 
+export interface OriginalAbility {
+  id: string;
+  slots: Array<{ ids: PlayerId[]; min: number; max: number }>;
+  alertKeys?: RuleAlertKey[];
+}
+
+export interface OriginalAbilityInput {
+  abilityId: string;
+  groups: PlayerId[][];
+  alertKey?: RuleAlertKey;
+}
+
 export interface PlayerView {
   code: RoomCode;
   version: number;
@@ -237,6 +259,8 @@ export interface PlayerView {
   yourRole: RoleId;
   yourFaction: Faction;
   yourAction: NightAction | null;
+  abilities?: OriginalAbility[];
+  abilitySelection?: OriginalAbilityInput;
   /** Day actions currently available to the viewer. */
   yourDayActions: DayActionKind[];
   /** Executioner's assigned target; null for every other role. */
@@ -304,6 +328,7 @@ export type Command =
       targetId: PlayerId;
     }
   | { type: "submitDayAction"; kind: DayActionKind }
+  | ({ type: "submitAbility" } & OriginalAbilityInput)
   | { type: "castVote"; targetId: PlayerId | null }
   | { type: "castTrialVote"; verdict: TrialVerdict }
   | { type: "sendWhisper"; toPlayerId: PlayerId; text: string }

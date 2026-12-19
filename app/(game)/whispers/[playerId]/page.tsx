@@ -22,6 +22,7 @@ export default function WhisperThreadPage() {
   const {
     getPlayer,
     state,
+    view,
     sendWhisper,
     markThreadRead,
     ensureThread,
@@ -35,17 +36,22 @@ export default function WhisperThreadPage() {
   const player = getPlayer(playerId);
   const thread = state.whispers.find((item) => item.playerId === playerId);
   const messages = thread?.messages ?? [];
-  const blockedNotice = !you.alive
+  const original = view?.config.ruleset === "original";
+  const mayorBlocked = original && (you.publicRoleId === "mayor" || player?.publicRoleId === "mayor");
+  const noBudget = !original && state.whispersLeft <= 0;
+  const blockedNotice = mayorBlocked
+    ? t("mayorCannotWhisper")
+    : !you.alive
     ? t("deadCannotSend")
     : player && !player.alive
       ? t("recipientDead")
-      : state.whispersLeft <= 0
+      : noBudget
         ? t("limitReached")
         : null;
   const canSend =
     you.alive &&
     !!player?.alive &&
-    state.whispersLeft > 0 &&
+    !noBudget && !mayorBlocked &&
     text.trim().length > 0;
 
   const getViewport = useCallback(
@@ -132,9 +138,9 @@ export default function WhisperThreadPage() {
         <PlayerAvatar player={player} className="size-10" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{player.name}</p>
-          <p className="truncate text-[11px] text-muted-foreground">
+          {!original && <p className="truncate text-[11px] text-muted-foreground">
             {t("remaining", { count: state.whispersLeft })}
-          </p>
+          </p>}
         </div>
       </header>
 
@@ -213,7 +219,7 @@ export default function WhisperThreadPage() {
               onChange={(event) => setText(event.target.value)}
               placeholder={t("placeholder")}
               rows={1}
-              disabled={!you.alive || !player.alive || state.whispersLeft <= 0}
+              disabled={!you.alive || !player.alive || noBudget || mayorBlocked}
               className="min-h-11 max-h-28 resize-none overflow-y-auto border-0 bg-transparent px-2 py-3 text-base shadow-none focus-visible:ring-0"
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {

@@ -12,8 +12,9 @@ function WhispersContent() {
   const t = useTranslations("Whispers");
   const graveT = useTranslations("Graveyard");
   const common = useTranslations("Common");
-  const { state, you } = useGame();
+  const { state, view, you } = useGame();
 
+  const original = view?.config.ruleset === "original";
   const rows = state.players
     .filter((player) => !player.isYou)
     .map((player) => {
@@ -47,15 +48,15 @@ function WhispersContent() {
               {t("subtitle")}
             </p>
           </div>
-          <Badge variant="secondary" className="shrink-0">
+          {(!original || !you.alive) && <Badge variant="secondary" className="shrink-0">
             {you.alive
               ? t("remaining", { count: state.whispersLeft })
               : common("dead")}
-          </Badge>
+          </Badge>}
         </div>
       </header>
 
-      {!you.alive ? (
+      {!you.alive || (original && you.roleId === "medium") ? (
         <Link
           href="/graveyard"
           className="flex min-h-16 items-center gap-3 rounded-xl border border-primary/30 bg-primary/[0.04] p-3 transition-colors hover:bg-primary/[0.07]"
@@ -121,7 +122,7 @@ function WhispersContent() {
         ))}
       </div>
 
-      {state.whispersLeft <= 0 ? (
+      {!original && state.whispersLeft <= 0 ? (
         <p className="text-center text-xs text-muted-foreground">
           {t("limitReached")}
         </p>

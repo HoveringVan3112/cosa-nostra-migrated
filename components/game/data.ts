@@ -1,3 +1,4 @@
+import { ORIGINAL_ROLE_META } from "@/game-core/config";
 import {
   DEFAULT_ROOM_CONFIG,
   MAX_PLAYERS,
@@ -19,7 +20,13 @@ export { MAX_PLAYERS, MIN_PLAYERS };
 export const YOU_ID = "you";
 export const WHISPERS_PER_DAY = 3;
 
-export const ROLES: Record<RoleId, RoleDef> = {
+const originalRoleDefinitions = Object.fromEntries(Object.entries(ORIGINAL_ROLE_META).map(([id, role]) => [id, {
+  faction: role.faction,
+  abilityPhase: role.activeAtNight ? "night" : role.hasDayAbility ? "day" : "passive",
+  complexity: role.difficult ? "complex" : "simple",
+}])) as Partial<Record<RoleId, RoleDef>>;
+
+export const ROLES = {
   godfather: {
     faction: "mafia",
     abilityPhase: "night",
@@ -48,7 +55,8 @@ export const ROLES: Record<RoleId, RoleDef> = {
     abilityPhase: "passive",
     complexity: "complex",
   },
-};
+  ...originalRoleDefinitions,
+} as Record<RoleId, RoleDef>;
 
 export const PLAYER_SEED: Player[] = [
   {

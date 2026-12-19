@@ -20,7 +20,7 @@ interface Identity {
 }
 
 test.describe("live game screens", () => {
-  test("create via API, join three players, start, reveal roles, reach night", async ({
+  test("completes an original-rules game after reconnecting during night", async ({
     browser,
     request,
   }) => {
@@ -117,7 +117,7 @@ test.describe("live game screens", () => {
       await Promise.all(
         pages.map((page) =>
           expect(page.locator("[data-phase-timer]")).toContainText(
-            /night 1/i,
+            /night 0/i,
             { timeout: 20_000 },
           ),
         ),
@@ -155,10 +155,45 @@ test.describe("live game screens", () => {
       await reconnected.page.waitForURL("**/play", { timeout: 15_000 });
       await expect(
         reconnected.page.locator("[data-phase-timer]"),
-      ).toContainText(/night 1/i, { timeout: 15_000 });
+      ).toContainText(/night 0/i, { timeout: 15_000 });
       await expect(
-        reconnected.page.getByText(identity.name, { exact: true }).first(),
+        reconnected.page.getByRole("heading", { name: /^(Order an attack|Heal|Interrogate)$/ }),
       ).toBeVisible({ timeout: 15_000 });
+
+      pages[index] = reconnected.page;
+      const roleLabels = ["Order an attack", "Heal", "Interrogate"] as const;
+      const byAbility = new Map<string, { page: Page; name: string }>();
+      for (const [seat, page] of pages.entries()) {
+        const heading = page.getByRole("heading", { name: /^(Order an attack|Heal|Interrogate)$/ });
+        await expect(heading).toBeVisible();
+        byAbility.set(await heading.innerText(), { page, name: players[seat].name });
+      }
+      expect([...byAbility.keys()].sort()).toEqual([...roleLabels].sort());
+      const godfather = byAbility.get("Order an attack")!;
+      const doctor = byAbility.get("Heal")!;
+      const sheriff = byAbility.get("Interrogate")!;
+      await godfather.page.getByRole("group", { name: "Choose a player for the ability" })
+        .getByRole("button", { name: godfather.name }).click();
+      await godfather.page.getByRole("group", { name: "Choose a player" })
+        .getByRole("button", { name: sheriff.name }).click();
+      await godfather.page.getByRole("button", { name: "Confirm action" }).click();
+      await doctor.page.getByRole("button", { name: sheriff.name }).click();
+      await doctor.page.getByRole("button", { name: "Confirm action" }).click();
+      await sheriff.page.getByRole("button", { name: godfather.name }).click();
+      await sheriff.page.getByRole("button", { name: doctor.name }).click();
+      await sheriff.page.getByRole("button", { name: "Confirm action" }).click();
+      await expect(doctor.page.getByText("You saved someone's life last night.")).toBeVisible();
+
+      for (const page of pages) await page.getByRole("button", { name: "Call vote" }).click({ timeout: 15_000 });
+      for (const juror of [doctor, sheriff]) {
+        await juror.page.getByRole("button", { name: new RegExp(godfather.name) }).click();
+        await juror.page.getByRole("button", { name: `Vote for ${godfather.name}` }).click();
+      }
+      await expect(godfather.page.getByRole("heading", { name: `${godfather.name} is on trial` })).toBeVisible();
+      await expect(godfather.page.getByText("The other players are voting on your verdict.")).toBeVisible({ timeout: 35_000 });
+      await expect(godfather.page.getByRole("button", { name: "Guilty" })).toHaveCount(0);
+      for (const juror of [doctor, sheriff]) await juror.page.getByRole("button", { name: "Guilty" }).click();
+      await expect(hostPage.getByRole("heading", { name: "Town wins" })).toBeVisible();
     } finally {
       await Promise.all(
         opened.map((entry) => entry.context.close().catch(() => {})),
@@ -176,7 +211,14 @@ async function createRoom(
       "content-type": "application/json",
       origin: ORIGIN,
     },
-    data: { name, config: "default" },
+    data: { name, config: {
+      ruleset: "original",
+      rolePreset: "custom",
+      minPlayers: 3,
+      maxPlayers: 3,
+      roleCounts: { godfather: 1, doctor: 1, sheriff: 1 },
+      phaseDurations: { nightReport: 10_000, trialDefense: 30_000, trialVote: 10_000 },
+    } },
   });
   expect(response.status(), await response.text()).toBe(201);
   const body = (await response.json()) as { code: string; playerId: string; token: string };

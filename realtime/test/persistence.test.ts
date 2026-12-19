@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { advancePhase, reduce } from "../../game-core";
 import {
   connectSocket,
   createRoom,
@@ -59,5 +60,46 @@ describe("persistence and reconnect", () => {
     expect(health.rooms).toBe(1);
 
     await restored.close();
+  });
+
+  it("restores an original role and its pending night action after a restart", async () => {
+    test = await createTestServer();
+    const host = await createRoom(test, "Alessia", {
+      ruleset: "original",
+      minPlayers: 3,
+      maxPlayers: 3,
+      roleCounts: { godfather: 1, doctor: 1, sheriff: 1 },
+    });
+    const seats = [host, await joinRoom(test, host.code, "Bruno"), await joinRoom(test, host.code, "Carla")];
+    const room = test.running.registry.getRoom(host.code)!;
+    const started = reduce(room.state, host.playerId, { type: "startGame" }, Date.now());
+    if (!started.ok) throw new Error(started.error.code);
+    const night = advancePhase(started.state, Date.now());
+    const doctor = night.players.find((player) => player.roleId === "doctor")!;
+    const sheriff = night.players.find((player) => player.roleId === "sheriff")!;
+    const action = reduce(night, doctor.id, {
+      type: "submitAbility", abilityId: "heal", groups: [[sheriff.id]],
+    }, Date.now());
+    if (!action.ok) throw new Error(action.error.code);
+    room.applyExternalState(action.state);
+    await room.flush();
+    const dataDir = test.dataDir;
+    await test.running.close();
+    const restarted = await createTestServer(dataDir);
+    try {
+      const doctorToken = seats.find(({ playerId }) => playerId === doctor.id)!.token;
+      const socket = await connectSocket(restarted, host.code, doctorToken);
+      const sync = socket.frames.find((frame) => frame.type === "sync");
+      expect(sync).toMatchObject({
+        view: {
+          phase: "night",
+          yourRole: "doctor",
+          abilitySelection: { abilityId: "heal", groups: [[sheriff.id]] },
+        },
+      });
+      await socket.close();
+    } finally {
+      await restarted.cleanup();
+    }
   });
 });

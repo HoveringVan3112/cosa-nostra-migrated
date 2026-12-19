@@ -16,7 +16,7 @@ import type { Logger } from "./logger";
 
 export interface RoomApi {
   create(input: CreateRoomRequest): Promise<RoomIdentity>;
-  join(code: string, name: string, token?: string): Promise<RoomIdentity>;
+  join(code: string, name: string, token?: string, wantsSimpleRole?: boolean): Promise<RoomIdentity>;
   check(code: string, token?: string): RoomAvailability;
   health(): HealthInfo;
 }
@@ -37,9 +37,11 @@ export interface HttpDeps {
 const CreateSchema = z.object({
   name: z.string().trim().min(1).max(20),
   config: z.unknown(),
+  wantsSimpleRole: z.boolean().optional(),
 });
 
 const JoinSchema = z.object({
+  wantsSimpleRole: z.boolean().optional(),
   name: z.string().trim().min(1).max(20),
   token: z.string().min(1).max(512).optional(),
 });
@@ -288,7 +290,7 @@ export function createHttpHandler(deps: HttpDeps) {
         }
 
         const body = parsed.data as JoinRoomRequest;
-        const identity = await deps.api.join(code, body.name, body.token);
+        const identity = await deps.api.join(code, body.name, body.token, body.wantsSimpleRole);
         sendJson(response, 200, identity, origin);
         return;
       }

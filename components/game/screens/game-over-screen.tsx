@@ -13,9 +13,11 @@ export function GameOverScreen() {
   const roleT = useTranslations("Roles");
   const factionT = useTranslations("Faction");
   const router = useRouter();
-  const { state, resetGame } = useGame();
+  const { state, view, resetGame } = useGame();
 
   const winner = state.winnerFaction ?? "mafia";
+  const draw = view?.winner?.faction === "draw";
+  const winningIds = view?.winner && "playerIds" in view.winner ? view.winner.playerIds : undefined;
 
   return (
     <div className="space-y-5">
@@ -23,11 +25,12 @@ export function GameOverScreen() {
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
           {t("title")}
         </p>
-        <FactionBadge faction={winner} className="mx-auto" />
+        {!draw && <FactionBadge faction={winner} className="mx-auto" />}
         <h1 className="text-3xl font-semibold tracking-tight">
-          {t("winner", { faction: factionT(winner) })}
+          {draw ? t("draw") : t("winner", { faction: factionT(winner) })}
         </h1>
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        {!!winningIds?.length && <p className="text-sm">{t("winners", { players: state.players.filter((player) => winningIds.includes(player.id)).map((player) => player.name).join(", ") })}</p>}
       </header>
 
       <div className="space-y-2">

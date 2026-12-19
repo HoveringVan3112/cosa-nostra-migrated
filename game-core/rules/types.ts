@@ -47,7 +47,7 @@ export interface RoleDefinition {
   faction: Faction;
   subFaction: SubFaction;
   unique: boolean;
-  /** Roles marked difficult are never handed to players who opted out. */
+  /** Players who opt out draw from simple roles while any remain. */
   difficult: boolean;
   description: string;
   tips: string;

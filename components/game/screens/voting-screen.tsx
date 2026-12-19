@@ -6,6 +6,7 @@ import { Check, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGame } from "../game-provider";
 import { PlayerGrid } from "../player-grid";
+import { OriginalAbilityPanel } from "../original-ability-panel";
 import { ReadyStatus } from "../ready-status";
 
 export function VotingScreen() {
@@ -81,6 +82,7 @@ export function VotingScreen() {
           {trialT("clearNomination")}
         </Button>
       )}
+      <OriginalAbilityPanel />
       {!nomination && <ReadyStatus show={isReady} waitingCount={waitingCount} />}
     </div>
   );

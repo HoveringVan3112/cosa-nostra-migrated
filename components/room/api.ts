@@ -67,10 +67,11 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 export function createRoom(
   name: string,
   config: "default" | RoomConfig,
+  wantsSimpleRole?: boolean,
 ): Promise<RoomIdentity> {
   return request<RoomIdentity>("/rooms", {
     method: "POST",
-    body: JSON.stringify({ name, config }),
+    body: JSON.stringify({ name, config, wantsSimpleRole }),
   });
 }
 
@@ -78,10 +79,11 @@ export function joinRoom(
   code: RoomCode,
   name: string,
   token?: string | null,
+  wantsSimpleRole?: boolean,
 ): Promise<RoomIdentity> {
   return request<RoomIdentity>(`/rooms/${encodeURIComponent(code)}/join`, {
     method: "POST",
-    body: JSON.stringify({ name, token: token ?? undefined }),
+    body: JSON.stringify({ name, token: token ?? undefined, wantsSimpleRole }),
   });
 }
 

@@ -104,5 +104,7 @@ export function allowedActionKinds(
     case "jester":
     case "executioner":
       return [];
+    default:
+      return [];
   }
 }

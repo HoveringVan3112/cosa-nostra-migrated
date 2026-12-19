@@ -138,6 +138,7 @@
     "decreaseFaction": "One fewer {faction}",
     "increaseFaction": "One more {faction}",
     "errors": {
+      "mafiaMax": "This roster supports up to 7 Mafia seats.",
       "sum": "Faction totals must add up to {count}.",
       "mafia": "At least one Mafia seat is required.",
       "town": "At least one Town seat is required.",
@@ -246,16 +247,16 @@
   "Roles": {
     "godfather": {
       "name": "Godfather",
-      "short": "Leads the Mafia and orders the kill.",
-      "ability": "Each night, choose one player for the Mafia to eliminate.",
-      "win": "Mafia wins when no Town members remain, or nothing can stop them.",
-      "tip": "Stay hidden behind your crew. Order kills that make the Town suspect each other, and never be the loudest voice."
+      "short": "Orders a Mafia member to attack.",
+      "ability": "Choose a living Mafia member, including yourself, and a target. You have attack and roleblock immunity while you do not carry out the order yourself.",
+      "win": "Mafia wins when no Town members remain.",
+      "tip": "Delegate when you need to keep your immunity. Coordinate orders with the crew."
     },
     "framer": {
       "name": "Framer",
-      "short": "Makes an innocent look guilty.",
-      "ability": "Each night, frame one player. Investigations show them as Mafia.",
-      "win": "Mafia wins when no Town members remain, or nothing can stop them.",
+      "short": "Swaps how Town and Mafia appear to investigators.",
+      "ability": "Frame a Town player to appear Mafia or a Mafia player to appear Town. Neutral roles are immune.",
+      "win": "Mafia wins when no Town members remain.",
       "tip": "Frame players who are likely to be investigated. A failed frame is worse than no frame."
     },
     "detective": {
@@ -267,10 +268,10 @@
     },
     "doctor": {
       "name": "Doctor",
-      "short": "Keeps the Town breathing.",
-      "ability": "Each night, protect one player from death.",
+      "short": "Protects another player and cures poison.",
+      "ability": "Heal another living player to protect them for the night and cure existing poison.",
       "win": "Town wins when every Mafia member is eliminated.",
-      "tip": "Protect the players who are shaping the discussion, not only yourself."
+      "tip": "Protect players likely to be attacked and look for chances to cure poison."
     },
     "villager": {
       "name": "Villager",
@@ -281,9 +282,9 @@
     },
     "jester": {
       "name": "Jester",
-      "short": "Wants to be voted out — and win alone.",
-      "ability": "No night action. If the table votes you out, you win immediately.",
-      "win": "Get eliminated by a day vote.",
+      "short": "Wins by being executed at trial.",
+      "ability": "After execution, you can haunt a living player who voted guilty.",
+      "win": "Win by being executed at trial.",
       "tip": "Act suspicious, but not so obviously that the table dismisses you as a joke."
     },
     "consigliere": {
@@ -295,10 +296,10 @@
     },
     "bodyguard": {
       "name": "Bodyguard",
-      "short": "Takes the bullet meant for someone else.",
-      "ability": "Each night, guard one player. If that player is attacked, you die instead.",
+      "short": "Intercepts attacks between two chosen players.",
+      "ability": "Choose two living players. If one attacks the other, you intercept the attack and retaliate. You may include yourself.",
       "win": "Town wins when every Mafia member is eliminated.",
-      "tip": "Guard the players the Mafia fear most. Your life is worth spending on the right person."
+      "tip": "Pair a likely attacker with their likely target. You can include yourself."
     },
     "roleblocker": {
       "name": "Roleblocker",
@@ -309,23 +310,23 @@
     },
     "vigilante": {
       "name": "Vigilante",
-      "short": "One bullet. One chance.",
-      "ability": "You have one night kill for the whole game. Choose carefully.",
+      "short": "Starts with three shots.",
+      "ability": "Shoot from Night 1 onward. If your shot kills someone who appears to be Town, guilt makes you use another bullet on yourself the following night.",
       "win": "Town wins when every Mafia member is eliminated.",
-      "tip": "One shot is all you get. Shooting a Town member hands the Mafia a free night."
+      "tip": "Save your shots until you have a strong reason to suspect your target."
     },
     "mayor": {
       "name": "Mayor",
-      "short": "One voice, two votes—after revealing.",
-      "ability": "Once per game, during day discussion, reveal yourself as the Mayor. Your vote then counts double for the rest of the game.",
+      "short": "A revealed Mayor has three votes.",
+      "ability": "Reveal yourself during discussion to give your vote triple weight. You can no longer send or receive whispers after revealing.",
       "win": "Town wins when every Mafia member is eliminated.",
-      "tip": "Reveal only when the vote is close. Until then, your vote counts once and the table may underestimate you."
+      "tip": "Consider whether the extra vote weight is worth losing access to whispers."
     },
     "executioner": {
       "name": "Executioner",
-      "short": "One target. One obsession.",
-      "ability": "Passive. You are assigned one target at the start of the game.",
-      "win": "Win when your assigned target is voted out.",
+      "short": "Wins if their assigned target is executed.",
+      "ability": "Your target is a Town player other than the Mayor. If they die without being executed, you become a Jester.",
+      "win": "Win when your assigned target is executed at trial.",
       "tip": "Push the vote toward your target without looking like you have something to gain."
     },
     "veteran": {
@@ -442,6 +443,11 @@
     }
   },
   "Action": {
+    "chooseActor": "Choose a player for the ability",
+    "chooseAlert": "False alert",
+    "randomAlert": "Choose randomly",
+    "skipAbility": "Skip this night",
+    "undoAbility": "Undo selection",
     "title": "Action",
     "nightTitle": "Night action",
     "dayTitle": "Day action",
@@ -526,6 +532,8 @@
     "aliveCount": "{count} players voted."
   },
   "GameOver": {
+    "draw": "The game ended in a draw",
+    "winners": "Winners: {players}",
     "title": "Game over",
     "winner": "{faction} wins",
     "subtitle": "The table is revealed. Every secret is out.",
@@ -534,6 +542,7 @@
     "mockNote": "Mock end screen. A real game would continue until a faction wins."
   },
   "Whispers": {
+    "mayorCannotWhisper": "A revealed Mayor cannot send or receive whispers.",
     "title": "Whispers",
     "subtitle": "Private words. Choose them carefully.",
     "remaining": "{count, plural, =0 {No whispers left today} =1 {1 whisper left today} other {# whispers left today}}",
@@ -592,8 +601,8 @@
     "secret": { "title": "Your role is secret", "body": "Hold the eye button to peek at your card. Let go and it hides again." },
     "night": { "title": "Night", "body": "Players with night abilities act in private. The table waits for dawn." },
     "day": { "title": "Day", "body": "Discuss openly. Whispers are private. When discussion ends, the table votes." },
-    "vote": { "title": "Vote", "body": "The player with the most votes is eliminated and their role is revealed." },
-    "whisper": { "title": "Whispers", "body": "You can send a limited number of private one-to-one messages each day." },
+    "vote": { "title": "Vote", "body": "A strict majority puts a player on trial. The jury must cast more guilty votes than innocent votes to execute them." },
+    "whisper": { "title": "Whispers", "body": "Send private one-to-one messages. A revealed Mayor cannot send or receive them." },
     "report": { "title": "Night report", "body": "After every night you receive a private report of what happened to you and the table." },
     "win": { "title": "Winning", "body": "The game ends when a faction completes its win condition." }
   },
@@ -663,6 +672,7 @@
       "tie": "No one was eliminated."
     },
     "win": {
+      "draw": "The game ended in a draw.",
       "title": "Game over",
       "town": "The Town wins.",
       "mafia": "The Mafia wins.",
@@ -753,6 +763,9 @@
     "nl": "NL"
   },
   "Abilities": {
+    "mindControl": "Mind Control",
+    "necromancy": "Necromancy",
+    "rejuvenation": "Rejuvenation",
     "alert": "Go on high alert",
     "jail": "Jail",
     "watch": "Watch",
@@ -792,6 +805,7 @@
     "abstain": "Abstain"
   },
   "RuleAlerts": {
+    "death": "{player} ({role}) died.",
     "title": "Night alert",
     "spyTitle": "Spy intel",
     "roleblocked": "Your night action was blocked.",

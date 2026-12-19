@@ -48,6 +48,7 @@ function PlayContent() {
 
   const deadSpectator =
     !you.alive &&
+    !view?.canAct && !view?.canVote &&
     !["gameOver", "nightReport", "voteResult"].includes(state.phase);
 
   if (deadSpectator) {

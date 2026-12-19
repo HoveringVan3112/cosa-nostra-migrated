@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { PlayerView } from "@/game-core/types";
+import type { OriginalAbilityInput, PlayerView } from "@/game-core/types";
 import type { TrialVerdict } from "@/game-core/rules/types";
 import type { ClockOffset } from "@/components/room/clock";
 import type {
@@ -59,6 +59,7 @@ export interface GameContextValue {
   submitDayAction: (kind: DayActionKind) => void;
   castVote: (playerId: string) => void;
   clearNomination?: () => void;
+  submitAbility?: (input: OriginalAbilityInput) => void;
   castTrialVote?: (verdict: TrialVerdict) => void;
   advancePhase: () => void;
   resetGame: () => void;

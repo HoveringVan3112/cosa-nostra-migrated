@@ -8,7 +8,7 @@ import {
   ROLE_IDS,
   ROLE_META,
 } from "./index";
-import type { FactionSeats, RoleId, RolePool } from "./index";
+import type { FactionSeats, RoleCounts, RoleId, RolePool } from "./index";
 
 const SEATS_12: FactionSeats = { mafia: 3, town: 7, neutral: 2 };
 const SEATS_16: FactionSeats = { mafia: 4, town: 10, neutral: 2 };
@@ -24,12 +24,12 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function total(counts: Record<RoleId, number>): number {
+function total(counts: RoleCounts): number {
   return ROLE_IDS.reduce((sum, roleId) => sum + counts[roleId], 0);
 }
 
 function factionTotal(
-  counts: Record<RoleId, number>,
+  counts: RoleCounts,
   faction: "mafia" | "town" | "neutral",
 ): number {
   return ROLE_IDS.filter(

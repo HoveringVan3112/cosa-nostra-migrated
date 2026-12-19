@@ -11,9 +11,9 @@ import {
   defaultRoleCountsFor,
   validateConfig,
 } from "./index";
-import type { RoleId, RoomConfig, TieRule } from "./index";
+import type { LegacyRoleId, RoleId, RoomConfig, TieRule } from "./index";
 
-const EXPECTED_TABLE: Record<number, Record<RoleId, number>> = {
+const EXPECTED_TABLE: Record<number, Record<LegacyRoleId, number>> = {
   3: {
     godfather: 1, consigliere: 0, framer: 0,
     detective: 1, doctor: 1, bodyguard: 0, roleblocker: 0, vigilante: 0, mayor: 0,
@@ -119,7 +119,7 @@ describe("role metadata", () => {
     ]);
 
     const expectedMeta: Record<
-      RoleId,
+      LegacyRoleId,
       { faction: "mafia" | "town" | "neutral"; activeAtNight: boolean }
     > = {
       godfather: { faction: "mafia", activeAtNight: true },

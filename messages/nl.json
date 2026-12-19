@@ -124,6 +124,7 @@
     "decreaseFaction": "Eén {faction} minder",
     "increaseFaction": "Eén {faction} meer",
     "errors": {
+      "mafiaMax": "Deze rollenlijst ondersteunt maximaal 7 plaatsen voor de Maffia.",
       "sum": "Factietotalen moeten samen {count} zijn.",
       "mafia": "Er is minstens één Mafia-stoel nodig.",
       "town": "Er is minstens één Town-stoel nodig.",
@@ -229,16 +230,16 @@
   "Roles": {
     "godfather": {
       "name": "Peetvader",
-      "short": "Leidt de Maffia en geeft de moordopdracht.",
-      "ability": "Kies elke nacht één speler die de Maffia elimineert.",
-      "win": "De Maffia wint als er geen Stadsleden meer over zijn, of als niets hen nog kan stoppen.",
-      "tip": "Blijf verborgen achter je ploeg. Laat moorden de Stad vooral op elkaar laten verdenken, en wees nooit de luidste stem."
+      "short": "Beveelt een Maffialid om aan te vallen.",
+      "ability": "Kies een levend Maffialid, ook jezelf, en een doelwit. Je bent immuun voor aanvallen en rolblokkades zolang je het bevel niet zelf uitvoert.",
+      "win": "De Maffia wint zodra er geen Stadsleden meer over zijn.",
+      "tip": "Laat een ander aanvallen als je je immuniteit nodig hebt. Stem je bevel met je ploeg af."
     },
     "framer": {
       "name": "Vervalser",
-      "short": "Laat een onschuldige schuldig lijken.",
-      "ability": "Vervals elke nacht één speler. Onderzoeken zien hen als Maffia.",
-      "win": "De Maffia wint als er geen Stadsleden meer over zijn, of als niets hen nog kan stoppen.",
+      "short": "Verwisselt hoe de Stad en de Maffia bij onderzoeken overkomen.",
+      "ability": "Laat een Stadslid op een Maffialid lijken of andersom. Neutrale rollen zijn immuun.",
+      "win": "De Maffia wint zodra er geen Stadsleden meer over zijn.",
       "tip": "Vervals spelers die waarschijnlijk onderzocht worden. Een mislukte vervalsing is erger dan geen vervalsing."
     },
     "detective": {
@@ -250,10 +251,10 @@
     },
     "doctor": {
       "name": "Dokter",
-      "short": "Houdt de Stad in leven.",
-      "ability": "Bescherm elke nacht één speler tegen de dood.",
+      "short": "Beschermt een andere speler en geneest vergiftiging.",
+      "ability": "Genees een andere levende speler en bescherm diegene voor de nacht. Eventueel gif wordt genezen.",
       "win": "De Stad wint als elk Maffialid is geëlimineerd.",
-      "tip": "Bescherm de spelers die het gesprek sturen, niet alleen jezelf."
+      "tip": "Bescherm spelers die waarschijnlijk worden aangevallen en let op kansen om gif te genezen."
     },
     "villager": {
       "name": "Burgeling",
@@ -264,9 +265,9 @@
     },
     "jester": {
       "name": "Nar",
-      "short": "Wil weggestemd worden — en alleen winnen.",
-      "ability": "Geen nachtactie. Als de tafel je wegstemt, win je meteen.",
-      "win": "Word geëlimineerd door een dagstemming.",
+      "short": "Wint door tijdens een proces te worden geëxecuteerd.",
+      "ability": "Na je executie kun je een levende speler achtervolgen die schuldig heeft gestemd.",
+      "win": "Win door tijdens een proces te worden geëxecuteerd.",
       "tip": "Doe verdacht, maar niet zo overduidelijk dat de tafel je als grap wegzet."
     },
     "veteran": {
@@ -383,34 +384,39 @@
     },
     "bodyguard": {
       "name": "Lijfwacht",
-      "short": "Beschermt een andere speler.",
-      "ability": "Bewaak elke nacht één speler. Als die speler wordt aangevallen, sterf jij in diens plaats.",
+      "short": "Onderschept aanvallen tussen twee gekozen spelers.",
+      "ability": "Kies twee levende spelers. Als de een de ander aanvalt, onderschep je de aanval en sla je terug. Je mag jezelf kiezen.",
       "win": "De Stad wint als elk Maffialid is geëlimineerd.",
-      "tip": "Bescherm spelers die de nacht waarschijnlijk niet overleven."
+      "tip": "Koppel een vermoedelijke aanvaller aan diens waarschijnlijke doelwit. Je mag jezelf kiezen."
     },
     "vigilante": {
       "name": "Burgerwacht",
-      "short": "Heeft één schot.",
-      "ability": "Je kunt één keer per spel ’s nachts een speler neerschieten.",
+      "short": "Begint met drie kogels.",
+      "ability": "Schiet vanaf nacht 1. Dood je iemand die een lid van de Stad lijkt, dan schiet je jezelf de volgende nacht uit schuldgevoel neer als je nog een kogel hebt.",
       "win": "De Stad wint als elk Maffialid is geëlimineerd.",
-      "tip": "Bewaar je schot tot je een verdachte speler goed kunt inschatten."
+      "tip": "Bewaar je kogels tot je goede redenen hebt om je doelwit te verdenken."
     },
     "mayor": {
       "name": "Burgemeester",
-      "short": "Kan zich tijdens het overleg bekendmaken.",
-      "ability": "Maak tijdens het overleg eenmalig bekend dat je de Burgemeester bent om meer stemgewicht te krijgen.",
+      "short": "Na onthulling telt de stem driedubbel.",
+      "ability": "Maak jezelf tijdens het overleg bekend. Je stem telt driedubbel en je kunt geen fluisterberichten meer sturen of ontvangen.",
       "win": "De Stad wint als elk Maffialid is geëlimineerd.",
-      "tip": "Wacht met je onthulling tot de stemming spannend wordt."
+      "tip": "Bedenk of het extra stemgewicht opweegt tegen het verlies van fluisterberichten."
     },
     "executioner": {
       "name": "Beul",
-      "short": "Wil één toegewezen doelwit laten veroordelen.",
-      "ability": "Aan het begin van het spel krijg je een doelwit toegewezen.",
-      "win": "Win als je toegewezen doelwit wordt weggestemd.",
+      "short": "Wint als het toegewezen doelwit wordt geëxecuteerd.",
+      "ability": "Je doelwit is een lid van de Stad, met uitzondering van de Burgemeester. Sterft je doelwit zonder te worden geëxecuteerd, dan word je een Nar.",
+      "win": "Win als je toegewezen doelwit tijdens een proces wordt geëxecuteerd.",
       "tip": "Stuur de stemming richting je doelwit zonder te verklappen dat je daar belang bij hebt."
     }
   },
   "Action": {
+    "chooseActor": "Kies een speler voor de vaardigheid",
+    "chooseAlert": "Valse melding",
+    "randomAlert": "Willekeurig kiezen",
+    "skipAbility": "Sla deze nacht over",
+    "undoAbility": "Keuze ongedaan maken",
     "title": "Actie",
     "nightTitle": "Nachtactie",
     "dayTitle": "Dagactie",
@@ -477,6 +483,8 @@
     "aliveCount": "{count} spelers hebben gestemd."
   },
   "GameOver": {
+    "draw": "Het spel eindigde gelijk",
+    "winners": "Winnaars: {players}",
     "title": "Spel voorbij",
     "winner": "{faction} wint",
     "subtitle": "De tafel is onthuld. Elk geheim ligt op tafel.",
@@ -485,6 +493,7 @@
     "mockNote": "Mockeindscherm. Een echt spel gaat door tot een factie wint."
   },
   "Whispers": {
+    "mayorCannotWhisper": "Een onthulde Burgemeester kan geen fluisterberichten sturen of ontvangen.",
     "title": "Fluisters",
     "subtitle": "Privéwoorden. Kies ze zorgvuldig.",
     "remaining": "{count, plural, =0 {Geen fluisters meer vandaag} =1 {1 fluister over vandaag} other {# fluisters over vandaag}}",
@@ -543,7 +552,7 @@
     "secret": { "title": "Je rol is geheim", "body": "Houd de oogknop ingedrukt om je kaart te bekijken. Laat los en hij verdwijnt weer." },
     "night": { "title": "Nacht", "body": "Spelers met nachtvaardigheden handelen in het geheim. De tafel wacht op de ochtend." },
     "day": { "title": "Dag", "body": "Discussieer openlijk. Fluisters zijn privé. Als de discussie eindigt, stemt de tafel." },
-    "vote": { "title": "Stemming", "body": "De speler met de meeste stemmen wordt geëlimineerd en hun rol wordt onthuld." },
+    "vote": { "title": "Stemming", "body": "Een absolute meerderheid stuurt een speler naar het proces. Er zijn meer schuldige dan onschuldige stemmen nodig voor een executie." },
     "whisper": { "title": "Fluisters", "body": "Je kunt elke dag een beperkt aantal privéberichten naar één speler sturen." },
     "report": { "title": "Nachtrapport", "body": "Na elke nacht krijg je een privéverslag van wat jou en de tafel is overkomen." },
     "win": { "title": "Winnen", "body": "Het spel eindigt zodra een factie haar winvoorwaarde vervult." }
@@ -589,6 +598,7 @@
       "tie": "Er is niemand geëlimineerd."
     },
     "win": {
+      "draw": "Het spel eindigde gelijk.",
       "title": "Spel voorbij",
       "town": "De Stad wint.",
       "mafia": "De Maffia wint.",
@@ -657,6 +667,9 @@
     "nl": "NL"
   },
   "Abilities": {
+    "mindControl": "Gedachtenbeheersing",
+    "necromancy": "Dodenbezwering",
+    "rejuvenation": "Verjonging",
     "alert": "Ga op scherp staan",
     "jail": "Opsluiten",
     "watch": "Observeren",
@@ -696,6 +709,7 @@
     "abstain": "Onthouden"
   },
   "RuleAlerts": {
+    "death": "{player} ({role}) is gestorven.",
     "title": "Nachtmelding",
     "spyTitle": "Informatie van de Spion",
     "roleblocked": "Je nachtactie is geblokkeerd.",

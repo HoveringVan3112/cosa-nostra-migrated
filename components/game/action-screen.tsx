@@ -15,11 +15,11 @@ export function ActionScreen({
   children: ReactNode;
 }) {
   const phaseT = useTranslations("Phase");
-  const { state } = useGame();
+  const { state, view } = useGame();
   const Icon = phase === "night" ? Moon : Sun;
   const phaseLabel =
     phase === "night"
-      ? phaseT("night", { round: state.round })
+      ? phaseT("night", { round: view?.config.ruleset === "original" ? Math.max(0, state.round - 1) : state.round })
       : phaseT("dayDiscussion", { round: state.round });
 
   return (

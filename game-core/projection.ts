@@ -1,9 +1,12 @@
+import { originalAbilityOptions, originalAbilitySelection } from "./original";
+import { getDeathDisplayRole } from "./rules/display";
 import {
   ROLE_META,
+  toOriginalRoleId,
   clonePhaseDurations,
   cloneRoomConfig,
 } from "./config";
-import { availableDayActions, canStartGame, nominationTally, usesTrialVoting } from "./engine";
+import { availableDayActions, canStartGame, canNominate, nominationTally, usesTrialVoting } from "./engine";
 import type {
   GraveyardMessage,
   NightAction,
@@ -40,6 +43,7 @@ function toSummary(
 function toPublicConfig(config: RoomConfig): PublicRoomConfig {
   return {
     rolePreset: config.rolePreset,
+    ...(config.ruleset ? { ruleset: config.ruleset } : {}),
     minPlayers: config.minPlayers,
     maxPlayers: config.maxPlayers,
     phaseDurations: clonePhaseDurations(config.phaseDurations),
@@ -104,14 +108,14 @@ export function project(
     );
   };
 
-  const summaries = state.players.map((player) =>
-    toSummary(
-      player,
-      viewer.id,
-      revealRoleFor(player),
-      state.revealedPlayerIds.includes(player.id),
-    ),
-  );
+  const summaries = state.players.map((player) => {
+    const original = state.original?.players.find((candidate) => candidate.id === player.id);
+    const publicDeath = original?.roleId && !player.alive;
+    const visiblePlayer = publicDeath && !gameOver && player.id !== viewer.id
+      ? { ...player, roleId: toOriginalRoleId(getDeathDisplayRole(original)), faction: ROLE_META[toOriginalRoleId(getDeathDisplayRole(original))].faction }
+      : player;
+    return toSummary(visiblePlayer, viewer.id, !!publicDeath || revealRoleFor(player), !!publicDeath || state.revealedPlayerIds.includes(player.id));
+  });
   const you = summaries.find((summary) => summary.id === viewer.id);
   if (!you) {
     throw new Error(`Cannot project a view for unknown player "${viewerId}".`);
@@ -182,7 +186,7 @@ export function project(
     whispers: whisperThreads,
     whispersLeft,
     graveyard:
-      viewer.alive && !gameOver
+      viewer.alive && !gameOver && !(state.original && viewer.roleId === "medium")
         ? []
         : cloneGraveyard(state.graveyard),
     alerts: (state.alertsByPlayer[viewer.id] ?? []).map((alert) => ({
@@ -201,13 +205,20 @@ export function project(
       state.phase === "night" &&
       viewer.alive &&
       ROLE_META[viewer.roleId].activeAtNight,
-    canVote: state.phase === "voting" && viewer.alive,
+    canVote: state.phase === "voting" && canNominate(state, viewer),
   };
+
+  if (state.original) {
+    view.abilities = originalAbilityOptions(state, viewer.id);
+    const selection = originalAbilitySelection(state, viewer.id);
+    if (selection) view.abilitySelection = selection;
+    view.canAct = state.phase === "night" && view.abilities.length > 0;
+  }
 
   if (state.trial) {
     view.trial = {
       accusedId: state.trial.accusedId,
-      canVote: state.phase === "trialVote" && viewer.alive && viewer.id !== state.trial.accusedId,
+      canVote: state.phase === "trialVote" && canNominate(state, viewer) && viewer.id !== state.trial.accusedId,
       yourVerdict: state.trial.votes[viewer.id] ?? null,
     };
   }

@@ -1,5 +1,5 @@
-import { ROLE_IDS, ROLE_META } from "./config";
-import type { Faction, RoleId } from "./types";
+import { ORIGINAL_ROLE_IDS, ORIGINAL_ROLE_META, ROLE_IDS, ROLE_META } from "./config";
+import type { Faction, OriginalRoleId, RoleCounts, RoleId } from "./types";
 
 export type RolePool = Record<RoleId, boolean>;
 
@@ -13,6 +13,17 @@ export const FACTION_ROLE_IDS: Record<Faction, readonly RoleId[]> = {
   ),
 };
 
+export const ORIGINAL_FACTION_ROLES = {
+  mafia: ORIGINAL_ROLE_IDS.filter((id) => ORIGINAL_ROLE_META[id].faction === "mafia"),
+  town: ORIGINAL_ROLE_IDS.filter((id) => ORIGINAL_ROLE_META[id].faction === "town"),
+  neutral: ORIGINAL_ROLE_IDS.filter((id) => ORIGINAL_ROLE_META[id].faction === "neutral"),
+};
+
+function originalPoolCapacity(pool: RolePool, faction: Faction): number {
+  const available = ORIGINAL_FACTION_ROLES[faction].filter((id) => pool[id]);
+  return available.some((id) => !ORIGINAL_ROLE_META[id].unique) ? Infinity : available.length;
+}
+
 const FALLBACK_ROLE: Record<Faction, RoleId> = {
   mafia: "framer",
   town: "villager",
@@ -20,17 +31,14 @@ const FALLBACK_ROLE: Record<Faction, RoleId> = {
 };
 
 /** Every role is eligible. Default tab behavior. */
-export function createFullRolePool(): RolePool {
+export function createFullRolePool(original = false): RolePool {
   return Object.fromEntries(
-    ROLE_IDS.map((roleId) => [roleId, true]),
+    (original ? ORIGINAL_ROLE_IDS : ROLE_IDS).map((roleId) => [roleId, true]),
   ) as RolePool;
 }
 
-export function emptyRoleCounts(): Record<RoleId, number> {
-  return Object.fromEntries(ROLE_IDS.map((roleId) => [roleId, 0])) as Record<
-    RoleId,
-    number
-  >;
+export function emptyRoleCounts(): RoleCounts {
+  return Object.fromEntries(ROLE_IDS.map((roleId) => [roleId, 0])) as RoleCounts;
 }
 
 export function enabledRoles(
@@ -58,10 +66,13 @@ function uniqueCapacity(pool: RolePool, faction: Faction): number {
 export function requiresDuplicates(
   seats: FactionSeats,
   pool: RolePool,
+  original = false,
 ): boolean {
   return (["mafia", "town", "neutral"] as const).some(
     (faction) =>
-      seats[faction] > 0 && uniqueCapacity(pool, faction) < seats[faction],
+      seats[faction] > 0 && (original
+        ? ORIGINAL_FACTION_ROLES[faction].filter((id) => pool[id]).length
+        : uniqueCapacity(pool, faction)) < seats[faction],
   );
 }
 
@@ -73,6 +84,7 @@ export function canDisableRole(
   roleId: RoleId,
   seats: FactionSeats,
   pool: RolePool,
+  original = false,
 ): boolean {
   if (roleId === "godfather") return false;
 
@@ -80,6 +92,7 @@ export function canDisableRole(
   const faction = ROLE_META[roleId].faction;
 
   if (seats[faction] <= 0) return true;
+  if (original) return originalPoolCapacity(next, faction) >= seats[faction];
   if (faction === "mafia") {
     const fillers = enabledRoles(next, "mafia").filter(
       (id) => id !== "godfather",
@@ -94,10 +107,11 @@ export interface ResolveRoleCountsInput {
   pool: RolePool;
   allowDuplicates: boolean;
   random?: () => number;
+  original?: boolean;
 }
 
 export interface ResolveRoleCountsResult {
-  roleCounts: Record<RoleId, number>;
+  roleCounts: RoleCounts;
   duplicatesForced: boolean;
 }
 
@@ -127,11 +141,31 @@ export function resolveRoleCounts({
   pool: requestedPool,
   allowDuplicates,
   random = Math.random,
+  original = false,
 }: ResolveRoleCountsInput): ResolveRoleCountsResult {
   const pool: RolePool = { ...requestedPool, godfather: true };
-  const duplicatesForced = requiresDuplicates(seats, pool);
+  const duplicatesForced = requiresDuplicates(seats, pool, original);
   const useDuplicates = allowDuplicates || duplicatesForced;
   const roleCounts = emptyRoleCounts();
+  if (original) {
+    for (const faction of ["mafia", "town", "neutral"] as const) {
+      const remaining = seats[faction] - (faction === "mafia" && seats.mafia > 0 ? 1 : 0);
+      if (faction === "mafia" && seats.mafia > 0) roleCounts.godfather = 1;
+      const eligible = ORIGINAL_FACTION_ROLES[faction].filter((id) => pool[id] && id !== "godfather");
+      const canRepeat = eligible.filter((id) => !ORIGINAL_ROLE_META[id].unique);
+      const unselected = shuffled(eligible, random);
+      for (let index = 0; index < remaining; index += 1) {
+        const options: OriginalRoleId[] = useDuplicates ? [...unselected, ...canRepeat.filter((id) => !unselected.includes(id))] : unselected;
+        const id = options.length ? options[randomIndex(options.length, random)] : undefined;
+        if (!id) break;
+        roleCounts[id] = (roleCounts[id] ?? 0) + 1;
+        const position = unselected.indexOf(id);
+        if (position !== -1) unselected.splice(position, 1);
+      }
+    }
+    return { roleCounts, duplicatesForced };
+  }
+
 
   const mafiaSeats = Math.max(0, seats.mafia);
   if (mafiaSeats > 0) {
@@ -144,16 +178,16 @@ export function resolveRoleCounts({
 
     if (remaining > 0) {
       if (fillers.length === 0) {
-        roleCounts[FALLBACK_ROLE.mafia] += remaining;
+        roleCounts[FALLBACK_ROLE.mafia] = (roleCounts[FALLBACK_ROLE.mafia] ?? 0) + remaining;
       } else if (useDuplicates) {
         for (let index = 0; index < remaining; index += 1) {
           const roleId = fillers[randomIndex(fillers.length, random)];
-          roleCounts[roleId] += 1;
+          roleCounts[roleId] = (roleCounts[roleId] ?? 0) + 1;
         }
       } else {
         const picks = shuffled(fillers, random).slice(0, remaining);
         for (const roleId of picks) {
-          roleCounts[roleId] += 1;
+          roleCounts[roleId] = (roleCounts[roleId] ?? 0) + 1;
         }
       }
     }
@@ -170,14 +204,14 @@ export function resolveRoleCounts({
     if (useDuplicates) {
       for (let index = 0; index < factionSeats; index += 1) {
         const roleId = usable[randomIndex(usable.length, random)];
-        roleCounts[roleId] += 1;
+        roleCounts[roleId] = (roleCounts[roleId] ?? 0) + 1;
       }
       continue;
     }
 
     const picks = shuffled(usable, random).slice(0, factionSeats);
     for (const roleId of picks) {
-      roleCounts[roleId] += 1;
+      roleCounts[roleId] = (roleCounts[roleId] ?? 0) + 1;
     }
   }
 

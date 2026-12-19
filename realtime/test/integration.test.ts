@@ -111,6 +111,49 @@ describe("realtime server", () => {
     expect(again.token).toBe(host.token);
   });
 
+  it("uses original role abilities over the live room protocol", async () => {
+    const host = await createRoom(test, "Host", {
+      ...THREE_PLAYER_CONFIG,
+      ruleset: "original",
+      roleCounts: { ...THREE_PLAYER_CONFIG.roleCounts, detective: 0, sheriff: 1 },
+      phaseDurations: DEFAULT_TRIAL_DURATIONS,
+    });
+    const seats = [host, await joinRoom(test, host.code, "Bruno"), await joinRoom(test, host.code, "Carla")];
+    const sockets: TestSocket[] = [];
+    try {
+      for (const seat of seats) sockets.push(await connectSocket(test, seat.code, seat.token));
+      command(sockets[0], "start-original", { type: "startGame" });
+      await waitForView(sockets[0], (view) => view.phase === "roleReveal");
+      const room = test.running.registry.getRoom(host.code)!;
+      room.state.phaseEndsAt = Date.now();
+      room.schedule();
+      const views = await Promise.all(sockets.map((socket) => waitForView(socket, (view) => view.phase === "night")));
+      const godfather = views.findIndex((view) => view.yourRole === "godfather");
+      const doctor = views.findIndex((view) => view.yourRole === "doctor");
+      const sheriff = views.findIndex((view) => view.yourRole === "sheriff");
+      expect(Math.min(godfather, doctor, sheriff)).toBeGreaterThanOrEqual(0);
+      expect(views[doctor].abilities?.map((ability) => ability.id)).toEqual(["heal"]);
+      expect(views[doctor].players.find((player) => player.id === seats[godfather].playerId)?.roleId).toBeNull();
+
+      command(sockets[godfather], "order", {
+        type: "submitAbility", abilityId: "order",
+        groups: [[seats[godfather].playerId], [seats[sheriff].playerId]],
+      });
+      command(sockets[doctor], "heal", {
+        type: "submitAbility", abilityId: "heal", groups: [[seats[sheriff].playerId]],
+      });
+      command(sockets[sheriff], "interrogate", {
+        type: "submitAbility", abilityId: "interrogate", groups: [[seats[doctor].playerId, seats[godfather].playerId]],
+      });
+      const report = await waitForView(sockets[doctor], (view) => view.phase === "nightReport");
+      expect(report.nightReport).toEqual({ deaths: [] });
+      expect(report.alerts.some((alert) => alert.detailKey === "RuleAlerts.doctorSaved")).toBe(true);
+      expect(report.players.every((player) => player.alive)).toBe(true);
+    } finally {
+      await Promise.all(sockets.map((socket) => socket.close()));
+    }
+  });
+
   it("runs a trial over WebSockets and restores a private verdict after reconnect", async () => {
     const host = await createRoom(test, "Alessia", {
       ...THREE_PLAYER_CONFIG,

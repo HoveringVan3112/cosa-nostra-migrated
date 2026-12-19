@@ -3,11 +3,13 @@ import type { Phase, RoomConfig } from "../../game-core/types";
 export interface CreateRoomRequest {
   name: string;
   config: "default" | RoomConfig;
+  wantsSimpleRole?: boolean;
 }
 
 export interface JoinRoomRequest {
   name: string;
   token?: string;
+  wantsSimpleRole?: boolean;
 }
 
 export interface CheckRoomRequest {

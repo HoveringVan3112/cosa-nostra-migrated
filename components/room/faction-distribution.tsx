@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MAX_MAFIA_SEATS } from "@/components/game/room-config";
 import { FactionBadge } from "@/components/game/faction-badge";
 import {
   FACTION_KEYS,
@@ -79,7 +80,7 @@ export function FactionDistribution({
               <NumberStepper
                 value={counts[faction]}
                 min={0}
-                max={faction === "neutral" ? 2 : playerCount}
+                max={faction === "neutral" ? 2 : faction === "mafia" ? Math.min(playerCount, MAX_MAFIA_SEATS) : playerCount}
                 onChange={(value) => updateFaction(faction, value)}
                 decreaseLabel={t("decreaseFaction", {
                   faction: factionT(faction),

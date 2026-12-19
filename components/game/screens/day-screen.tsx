@@ -6,6 +6,7 @@ import { Check, ChevronRight, MessageSquare, Sun } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useGame } from "../game-provider";
+import { OriginalAbilityPanel } from "../original-ability-panel";
 import { DayActionSection } from "../day-action-section";
 import { PlayerAvatar } from "../player-avatar";
 import { ReadyStatus } from "../ready-status";
@@ -16,7 +17,7 @@ export function DayScreen() {
   const phaseT = useTranslations("Phase");
   const common = useTranslations("Common");
   const roleT = useTranslations("Roles");
-  const { state, markReady, isReady, waitingCount } = useGame();
+  const { state, view, markReady, isReady, waitingCount } = useGame();
 
   return (
     <div className="space-y-5">
@@ -88,14 +89,15 @@ export function DayScreen() {
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{t("whisperCta")}</span>
           <span className="block text-xs text-muted-foreground">
-            {t("whisperHint")} ·{" "}
-            {whisperT("remaining", { count: state.whispersLeft })}
+            {t("whisperHint")}
+            {view?.config.ruleset !== "original" && <> · {whisperT("remaining", { count: state.whispersLeft })}</>}
           </span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </Link>
 
       <DayActionSection />
+      <OriginalAbilityPanel />
 
       <Button
         type="button"
