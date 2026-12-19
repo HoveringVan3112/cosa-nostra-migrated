@@ -48,7 +48,6 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
   const stalkResults: { [playerId: string]: string } = {};
   const spyCopiedAlerts: { [playerId: string]: string[] } = {};
   let witchControlledRole: RoleId | null = null;
-  let pendingTrap: { trapperId: PlayerId; victimId: PlayerId } | null = null;
 
   function rand<T>(values: readonly T[]): T {
     return values[Math.floor(nextRandom(rng) * values.length)];
@@ -312,24 +311,13 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
   }
   for (const id of bodyguardSelfImmune) bonusImmuneIds.add(id);
 
-  // =========================================================
-  // STEP 7: TRAPS
-  // =========================================================
-  if (state.trapState && state.trapState.placedNight < state.nightCount) {
-    const trapTarget = findPlayer(players, state.trapState.targetId);
-    if (trapTarget && trapTarget.alive) {
-      const visitors = trapTarget.visitedBy
-        .map(id => findPlayer(players, id))
-        .filter((p): p is Player => !!p && p.alive && !!p.roleId && !isMafiaRole(p.roleId)
-          && !p.roleblocked && !p.jailorImprisoned && p.id !== state.trapState?.ownerId);
-      if (visitors.length > 0) {
-        const victim = rand(visitors);
-        pendingTrap = { trapperId: state.trapState.ownerId, victimId: victim.id };
-        state.trapState = null;
-      }
-    } else {
-      state.trapState = null;
-    }
+  const previousTrap = state.trapState;
+  const trapTarget = previousTrap && previousTrap.placedNight < state.nightCount
+    ? findPlayer(players, previousTrap.targetId)
+    : undefined;
+  const trappedPlayer = trapTarget?.alive ? trapTarget : undefined;
+  if (previousTrap && previousTrap.placedNight < state.nightCount && !trappedPlayer) {
+    state.trapState = null;
   }
 
   // =========================================================
@@ -541,12 +529,6 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     if (result === 'saved' || result === 'immune') addAlert(p.id, 'The poison was cured.');
   }
 
-  // Trap attack
-  if (pendingTrap) {
-    const result = tryAttack(pendingTrap.trapperId, pendingTrap.victimId, 'Trapped');
-    if (result === 'killed') addAlert(pendingTrap.trapperId, ALERTS.trapperTriggered);
-  }
-
   // Jester haunt
   for (const action of nightActions) {
     const actor = findPlayer(players, action.actorId);
@@ -561,7 +543,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     actor.jesterHauntTarget = null;
   }
 
-  // Trapper places or moves a trap after the old trap has resolved.
+  // Keep the old trap until all visits resolve. The new placement starts next night.
   const trapperAction = nightActions.find(a => {
     const actor = findPlayer(players, a.actorId);
     return isActive(actor) && actor?.roleId === 'TRAPPER' && !actor.roleblocked && !actor.jailorImprisoned && a.targets.length > 0;
@@ -576,32 +558,36 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     }
   }
 
-  // Executioner becomes a Jester when the target dies by any non-execution means.
-  for (const p of players) {
-    if (!p.alive || p.roleId !== 'EXECUTIONER' || !p.executionerTargetId || p.executionerTargetExecuted) continue;
-    const target = findPlayer(players, p.executionerTargetId);
-    if (target && !target.alive) {
-      p.roleId = 'JESTER';
-      p.isJesterNow = true;
-      p.roleCharges['haunt'] = 1;
-      addAlert(p.id, ALERTS.executionerTargetDied);
+  function applyDeathConsequences(resolvedDeaths: DeathEvent[]) {
+    // Executioner becomes a Jester when the target dies by any non-execution means.
+    for (const p of players) {
+      if (!p.alive || p.roleId !== 'EXECUTIONER' || !p.executionerTargetId || p.executionerTargetExecuted) continue;
+      const target = findPlayer(players, p.executionerTargetId);
+      if (target && !target.alive) {
+        p.roleId = 'JESTER';
+        p.isJesterNow = true;
+        p.roleCharges['haunt'] = 1;
+        addAlert(p.id, ALERTS.executionerTargetDied);
+      }
+    }
+
+    // Godfather succession
+    for (const d of resolvedDeaths) {
+      if (d.roleId !== 'GODFATHER') continue;
+      const oldGf = findPlayer(players, d.playerId);
+      if (oldGf) oldGf.godfatherIsCurrent = false;
+      const candidates = players.filter(p => p.alive && p.roleId && isMafiaRole(p.roleId) && p.roleId !== 'GODFATHER' && !p.godfatherIsCurrent);
+      if (candidates.length > 0) {
+        const chosen = rand(candidates);
+        chosen.roleId = 'GODFATHER';
+        chosen.godfatherIsCurrent = true;
+        chosen.roleCharges = {};
+        addAlert(chosen.id, 'You are the new Godfather.');
+      }
     }
   }
 
-  // Godfather succession
-  for (const d of deaths) {
-    if (d.roleId !== 'GODFATHER') continue;
-    const oldGf = findPlayer(players, d.playerId);
-    if (oldGf) oldGf.godfatherIsCurrent = false;
-    const candidates = players.filter(p => p.alive && p.roleId && isMafiaRole(p.roleId) && p.roleId !== 'GODFATHER' && !p.godfatherIsCurrent);
-    if (candidates.length > 0) {
-      const chosen = rand(candidates);
-      chosen.roleId = 'GODFATHER';
-      chosen.godfatherIsCurrent = true;
-      chosen.roleCharges = {};
-      addAlert(chosen.id, 'You are the new Godfather.');
-    }
-  }
+  applyDeathConsequences(deaths);
 
   // =========================================================
   // STEP 9: PRE-INVESTIGATION ALERTS
@@ -703,6 +689,25 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
         peResults[actor.id] = result.map(r => ROLE_REGISTRY[r].name);
         addAlert(actor.id, `The person you investigated is a ${ROLE_REGISTRY[result[0]].name}, ${ROLE_REGISTRY[result[1]].name} or ${ROLE_REGISTRY[result[2]].name}.`);
         addVisit(actor.id, targetId);
+      }
+    }
+  }
+
+  // Select among all recorded visitors, including Spy and investigations.
+  if (previousTrap && trappedPlayer) {
+    const visitors = trappedPlayer.visitedBy
+      .map(id => findPlayer(players, id))
+      .filter((player): player is Player => !!player?.alive && !!player.roleId
+        && !isMafiaRole(player.roleId) && !player.roleblocked
+        && !player.jailorImprisoned && player.id !== previousTrap.ownerId);
+    if (visitors.length > 0) {
+      const victim = rand(visitors);
+      if (state.trapState === previousTrap) state.trapState = null;
+      const previousDeathCount = deaths.length;
+      const result = tryAttack(previousTrap.ownerId, victim.id, 'Trapped');
+      if (result === 'killed') {
+        addAlert(previousTrap.ownerId, ALERTS.trapperTriggered);
+        applyDeathConsequences(deaths.slice(previousDeathCount));
       }
     }
   }

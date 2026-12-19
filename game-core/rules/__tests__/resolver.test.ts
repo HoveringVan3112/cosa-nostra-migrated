@@ -5,6 +5,21 @@ import { resolveNight } from '../resolver';
 import { makeState, getPlayer } from './helpers';
 
 describe('resolveNight', () => {
+  it.each([
+    ['SPY', 'bug'],
+    ['LOOKOUT', 'watch'],
+    ['PRIVATE_EYE', 'investigate'],
+  ] as const)('triggers an existing trap on a late %s visit', (role, abilityId) => {
+    const state = makeState({ trapper: 'TRAPPER', target: 'DOCTOR', visitor: role });
+    state.nightCount = 2;
+    state.trapState = { ownerId: 'trapper', targetId: 'target', active: false, placedNight: 1 };
+    state.nightActions = [{ actorId: 'visitor', abilityId, targets: ['target'], locked: true }];
+
+    const result = resolveNight(state);
+    expect(result.deaths).toMatchObject([{ playerId: 'visitor', cause: 'Trapped' }]);
+    expect(state.trapState).toBeNull();
+  });
+
   it('lets a channeled Escort block a Vigilante shot', () => {
     const state = makeState({
       retributionist: 'RETRIBUTIONIST',
