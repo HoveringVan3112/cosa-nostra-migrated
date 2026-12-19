@@ -90,7 +90,10 @@ export function RoomConfigSummary({
       <Separator className="my-3" />
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-        {PHASE_KEYS.map((phase) => (
+        {[...PHASE_KEYS, "voteResult" as const].filter((phase) =>
+          config.phaseDurations[phase] !== undefined
+          && (phase !== "voteResult" || config.phaseDurations.trialDefense === undefined),
+        ).map((phase) => (
           <div
             key={phase}
             className="flex items-center justify-between gap-2 text-[11px]"
@@ -99,7 +102,7 @@ export function RoomConfigSummary({
               {t(`phases.${phase}`)}
             </span>
             <span className="shrink-0 font-mono tabular-nums">
-              {formatPhaseDuration(config.phaseDurations[phase])}
+              {formatPhaseDuration(config.phaseDurations[phase] ?? 0)}
             </span>
           </div>
         ))}

@@ -69,7 +69,7 @@ test.describe("join availability", () => {
     await input.fill("ZZZZZ");
     await joinButton.click();
     await expect(page.locator("#room-code-error")).toHaveText(
-      "That room no longer exists.",
+      "That room does not exist.",
     );
     await expect(page).toHaveURL(`${BASE_URL}/`);
 
@@ -96,7 +96,7 @@ test.describe("join availability", () => {
 
     await page.goto("/join?code=ZZZZZ");
     await expect(page.locator("#room-code-error")).toHaveText(
-      "That room no longer exists.",
+      "That room does not exist.",
     );
     await expect(page).toHaveURL(`${BASE_URL}/`);
     await expect(page.locator("#room-code")).toHaveValue("");

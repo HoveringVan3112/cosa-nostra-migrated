@@ -1,48 +1,60 @@
-export const SPY_ALERT_PREFIX = 'Spy intel: ';
+import type messages from '../../messages/en.json';
+
+export type RuleAlertKey = Exclude<keyof typeof messages.RuleAlerts, 'title' | 'spyTitle'>;
+
+export interface RuleAlert {
+  key: RuleAlertKey;
+  params?: Record<string, string>;
+  spyCopies?: number;
+}
+
+export function ruleAlert(key: RuleAlertKey, params?: RuleAlert['params']): RuleAlert {
+  return params ? { key, params } : { key };
+}
 
 export const ALERTS = {
-  roleblocked: 'You got roleblocked last night!',
-  roleblockImmune: 'Someone tried to roleblock you last night, but you were immune.',
-  escortSuccess: 'You roleblocked your target last night.',
-  escortImmune: 'You tried to roleblock your target last night, but they were immune.',
-  consortImmune: 'Your target was immune!',
-  jailorJailed: 'You got roleblocked last night!',
-  jailorPrisonerAttacked: 'Someone tried to attack your prisoner last night.',
-  vigilanteSuccess: 'You attacked someone last night!',
-  vigilanteFail: 'You tried to attack someone last night, but it failed!',
-  vigilanteVictim: 'A vigilante shot you last night.',
-  veteranSuccess: 'You attacked someone who visited you last night!',
-  veteranFail: 'You attacked someone who visited you last night, but it failed!',
-  veteranVictim: 'A veteran reminded you of the castle doctrine.',
-  attacked: 'You got attacked last night!',
-  doctorSaved: 'You saved someone\'s life last night!',
-  bodyguardSuccess: 'You attacked someone last night!',
-  bodyguardFail: 'You attacked someone last night, but it failed!',
-  bodyguardVictim: 'A bodyguard outplayed you last night.',
-  sheriffSuspicious: 'It\'s likely that at least one of the players you interrogated last night is involved with mafia.',
-  sheriffInnocent: 'The players you interrogated last night don\'t seem suspicious to you.',
-  retributionistChannel: 'A retributionist is channeling your spirit, you can use your night ability from beyond the grave!',
-  retributionistInterrupted: 'Your channel was interrupted by a roleblock.',
-  retributionistTargetInterrupted: 'The channel was interrupted by a roleblock.',
-  mediumChanneled: 'A medium channeled your spirit. You can vote in the upcoming voting phase!',
-  godfatherChosen: (name: string) => `You chose ${name} to go tonight.`,
-  godfatherSuccess: 'You attacked someone last night.',
-  godfatherFail: 'You attacked someone last night, but it failed!',
-  godfatherVictim: 'You got attacked by the mafia last night!',
-  framerImmune: 'Your target was immune!',
-  disguiserNewDisguise: 'You put on a new disguise last night.',
-  poisonVictim: 'You got poisoned last night!',
-  poisonerSuccess: 'You attacked someone last night!',
-  poisonerFail: 'You tried to attack someone last night, but it failed!',
-  trapperTriggered: 'Someone got killed by your trap last night!',
-  jesterHauntVictim: 'You got haunted to the afterlife by the Jester.',
-  executionerTarget: (name: string) => `Your target is ${name}. They must be executed during the day.`,
-  executionerTargetDied: 'Your target died, you are now a Jester.',
-  witchMindControlled: 'You got mind controlled by a Witch last night!',
-  noVisitors: 'No one visited your target last night.',
+  roleblocked: ruleAlert('roleblocked'),
+  roleblockImmune: ruleAlert('roleblockImmune'),
+  escortSuccess: ruleAlert('escortSuccess'),
+  escortImmune: ruleAlert('escortImmune'),
+  consortImmune: ruleAlert('consortImmune'),
+  jailorJailed: ruleAlert('roleblocked'),
+  jailorPrisonerAttacked: ruleAlert('jailorPrisonerAttacked'),
+  vigilanteSuccess: ruleAlert('vigilanteSuccess'),
+  vigilanteFail: ruleAlert('vigilanteFail'),
+  vigilanteVictim: ruleAlert('vigilanteVictim'),
+  veteranSuccess: ruleAlert('veteranSuccess'),
+  veteranFail: ruleAlert('veteranFail'),
+  veteranVictim: ruleAlert('veteranVictim'),
+  attacked: ruleAlert('attacked'),
+  doctorSaved: ruleAlert('doctorSaved'),
+  bodyguardSuccess: ruleAlert('vigilanteSuccess'),
+  bodyguardFail: ruleAlert('vigilanteFail'),
+  bodyguardVictim: ruleAlert('bodyguardVictim'),
+  sheriffSuspicious: ruleAlert('sheriffSuspicious'),
+  sheriffInnocent: ruleAlert('sheriffInnocent'),
+  retributionistChannel: ruleAlert('retributionistChannel'),
+  retributionistInterrupted: ruleAlert('retributionistInterrupted'),
+  retributionistTargetInterrupted: ruleAlert('retributionistTargetInterrupted'),
+  mediumChanneled: ruleAlert('mediumChanneled'),
+  godfatherChosen: (player: string) => ruleAlert('godfatherChosen', { player }),
+  godfatherSuccess: ruleAlert('godfatherSuccess'),
+  godfatherFail: ruleAlert('godfatherFail'),
+  godfatherVictim: ruleAlert('godfatherVictim'),
+  framerImmune: ruleAlert('consortImmune'),
+  disguiserNewDisguise: ruleAlert('disguiserNewDisguise'),
+  poisonVictim: ruleAlert('poisonVictim'),
+  poisonerSuccess: ruleAlert('vigilanteSuccess'),
+  poisonerFail: ruleAlert('vigilanteFail'),
+  trapperTriggered: ruleAlert('trapperTriggered'),
+  jesterHauntVictim: ruleAlert('jesterHauntVictim'),
+  executionerTarget: (player: string) => ruleAlert('executionerTarget', { player }),
+  executionerTargetDied: ruleAlert('executionerTargetDied'),
+  witchMindControlled: ruleAlert('witchMindControlled'),
+  noVisitors: ruleAlert('noVisitors'),
 } as const;
 
-export const HYPNOTIZER_ALERTS: string[] = [
+export const HYPNOTIZER_ALERTS: RuleAlert[] = [
   ALERTS.roleblocked,
   ALERTS.roleblockImmune,
   ALERTS.escortSuccess,
@@ -82,10 +94,6 @@ export const HYPNOTIZER_ALERTS: string[] = [
   ALERTS.noVisitors,
 ];
 
-export function spyCopy(alert: string): string {
-  return `${SPY_ALERT_PREFIX}${alert}`;
-}
-
-export function isSpyCopy(alert: string): boolean {
-  return alert.startsWith(SPY_ALERT_PREFIX);
+export function spyCopy(alert: RuleAlert): RuleAlert {
+  return { ...alert, spyCopies: (alert.spyCopies ?? 0) + 1 };
 }

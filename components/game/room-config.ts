@@ -1,27 +1,28 @@
 import type {
-  ConfigurablePhase,
   Faction,
   FactionCounts,
   PhaseDurations,
   RoomConfig,
   RoleId,
 } from "./types";
+import { DEFAULT_TRIAL_DURATIONS, minimumPhaseDuration } from "@/game-core/config";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 16;
 export const DEFAULT_PLAYER_COUNT = 12;
 
-export const MIN_PHASE_SECONDS = 10;
 export const MAX_PHASE_SECONDS = 600;
 
-export const PHASE_KEYS: ConfigurablePhase[] = [
+export const PHASE_KEYS = [
   "roleReveal",
   "night",
   "nightReport",
   "dayDiscussion",
   "voting",
-  "voteResult",
-];
+  "trialDefense",
+  "trialVote",
+] as const;
+export type WizardPhase = (typeof PHASE_KEYS)[number];
 
 export const DEFAULT_PHASE_DURATIONS: PhaseDurations = {
   roleReveal: 60_000,
@@ -30,6 +31,7 @@ export const DEFAULT_PHASE_DURATIONS: PhaseDurations = {
   dayDiscussion: 300_000,
   voting: 60_000,
   voteResult: 10_000,
+  ...DEFAULT_TRIAL_DURATIONS,
 };
 
 export type FactionError = "sum" | "mafia" | "town" | "neutral";
@@ -100,13 +102,14 @@ export function validateFactionCounts(
 
 export function invalidPhaseDurations(
   durations: PhaseDurations,
-): ConfigurablePhase[] {
-  return PHASE_KEYS.filter(
-    (phase) =>
-      !Number.isFinite(durations[phase]) ||
-      durations[phase] < MIN_PHASE_SECONDS * 1000 ||
-      durations[phase] > MAX_PHASE_SECONDS * 1000,
-  );
+): WizardPhase[] {
+  return PHASE_KEYS.filter((phase) => {
+    const duration = durations[phase];
+    return duration === undefined
+      || !Number.isFinite(duration)
+      || duration < minimumPhaseDuration(phase)
+      || duration > MAX_PHASE_SECONDS * 1000;
+  });
 }
 
 export function buildRoomConfig({

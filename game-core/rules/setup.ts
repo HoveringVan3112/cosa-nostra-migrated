@@ -144,8 +144,7 @@ function assignExecutionerTargets(players: Player[], rng: Rng): void {
     const target = pickRandom(rng, candidates);
     if (target) {
       exec.executionerTargetId = target.id;
-      const message = ALERTS.executionerTarget(target.name);
-      if (!exec.alerts.includes(message)) exec.alerts.push(message);
+      exec.alerts.push(ALERTS.executionerTarget(target.name));
     }
   }
 }

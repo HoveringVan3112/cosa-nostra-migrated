@@ -8,15 +8,15 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { minimumPhaseDuration } from "@/game-core/config";
 import {
   formatPhaseDuration,
   invalidPhaseDurations,
   MAX_PHASE_SECONDS,
-  MIN_PHASE_SECONDS,
   PHASE_KEYS,
+  type WizardPhase,
 } from "@/components/game/room-config";
 import type {
-  ConfigurablePhase,
   PhaseDurations,
   RoomPreset,
 } from "@/components/game/types";
@@ -30,7 +30,7 @@ export function PhaseTimers({
   preset: RoomPreset;
   onPresetChange: (preset: RoomPreset) => void;
   durations: PhaseDurations;
-  onChange: (phase: ConfigurablePhase, durationMs: number) => void;
+  onChange: (phase: WizardPhase, durationMs: number) => void;
 }) {
   const t = useTranslations("CreateRoom");
   const configT = useTranslations("RoomConfig");
@@ -65,7 +65,7 @@ export function PhaseTimers({
                 variant="secondary"
                 className="h-6 font-mono text-[11px] tabular-nums"
               >
-                {formatPhaseDuration(durations[phase])}
+                {formatPhaseDuration(durations[phase] ?? 0)}
               </Badge>
             </div>
           ))}
@@ -74,11 +74,13 @@ export function PhaseTimers({
         <div className="space-y-2">
           {PHASE_KEYS.map((phase) => {
             const hasError = invalidSet.has(phase);
+            const duration = durations[phase];
+            const min = minimumPhaseDuration(phase) / 1000;
 
             return (
               <div
                 key={phase}
-                className="flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-muted/20 pl-3 pr-1"
+                className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl border bg-muted/20 pl-3 pr-1"
               >
                 <label htmlFor={`timer-${phase}`} className="text-sm">
                   {configT(`phases.${phase}`)}
@@ -88,12 +90,12 @@ export function PhaseTimers({
                     id={`timer-${phase}`}
                     type="number"
                     inputMode="numeric"
-                    min={MIN_PHASE_SECONDS}
+                    min={min}
                     max={MAX_PHASE_SECONDS}
                     step={5}
                     value={
-                      durations[phase]
-                        ? Math.round(durations[phase] / 1000)
+                      duration
+                        ? Math.round(duration / 1000)
                         : ""
                     }
                     onFocus={(event) => event.currentTarget.select()}
@@ -101,6 +103,7 @@ export function PhaseTimers({
                       onChange(phase, Number(event.target.value) * 1000)
                     }
                     aria-invalid={hasError}
+                    aria-describedby={hasError ? `timer-${phase}-error` : undefined}
                     className="text-right font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   <InputGroupAddon
@@ -110,18 +113,14 @@ export function PhaseTimers({
                     {t("seconds")}
                   </InputGroupAddon>
                 </InputGroup>
+                {hasError ? (
+                  <p id={`timer-${phase}-error`} className="col-span-2 pb-2 text-xs text-destructive">
+                    {t("timerRange", { min, max: MAX_PHASE_SECONDS })}
+                  </p>
+                ) : null}
               </div>
             );
           })}
-
-          {invalid.length > 0 ? (
-            <p className="text-xs text-destructive">
-              {t("timerRange", {
-                min: MIN_PHASE_SECONDS,
-                max: MAX_PHASE_SECONDS,
-              })}
-            </p>
-          ) : null}
         </div>
       )}
     </div>

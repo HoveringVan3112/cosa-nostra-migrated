@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROLE_REGISTRY } from '../roles';
-import { ALERTS, SPY_ALERT_PREFIX } from '../alerts';
+import { ALERTS, spyCopy } from '../alerts';
 import { resolveNight } from '../resolver';
 import { makeState, getPlayer } from './helpers';
 
@@ -38,7 +38,7 @@ describe('resolveNight', () => {
     const result = resolveNight(state);
     expect(getPlayer(result.players, 'doctor').alive).toBe(true);
     expect(getPlayer(result.players, 'escort').alive).toBe(false);
-    expect(result.alerts.get('vigilante')).toContain(ALERTS.roleblocked);
+    expect(result.alerts.get('vigilante')).toContainEqual(ALERTS.roleblocked);
   });
 
   it.each([0, 1])('resolves Vigilante guilt without a submission when they have %i shots', (shots) => {
@@ -147,8 +147,8 @@ describe('resolveNight', () => {
     const spyAlerts = result.alerts.get('spy') ?? [];
 
     expect(result.spyMafiaVisits).toContain(getPlayer(result.players, 'victim').name);
-    expect(copied).toContain(`${SPY_ALERT_PREFIX}${ALERTS.doctorSaved}`);
-    expect(spyAlerts.some(alert => alert.includes('The mafia visited'))).toBe(true);
+    expect(copied).toContainEqual(spyCopy(ALERTS.doctorSaved));
+    expect(spyAlerts.some(alert => alert.key === 'spyMafiaVisits')).toBe(true);
   });
 
   it('lets an unstoppable Jester haunt kill a jailed target', () => {
@@ -310,7 +310,7 @@ describe('resolveNight', () => {
     const result = resolveNight(state);
     const alerts = result.alerts.get('doctor') ?? [];
 
-    expect(alerts.some(alert => alert.includes('You healed'))).toBe(false);
+    expect(alerts).toEqual([]);
   });
 
   it('sends the mafia victim one specific attack alert', () => {
@@ -327,8 +327,8 @@ describe('resolveNight', () => {
     const result = resolveNight(state);
     const alerts = result.alerts.get('victim') ?? [];
 
-    expect(alerts).toContain(ALERTS.godfatherVictim);
-    expect(alerts).not.toContain(ALERTS.attacked);
+    expect(alerts).toContainEqual(ALERTS.godfatherVictim);
+    expect(alerts).not.toContainEqual(ALERTS.attacked);
   });
 
   it('alerts a Disguiser and makes a Vigilante feel guilty for shooting the disguise', () => {
@@ -346,7 +346,7 @@ describe('resolveNight', () => {
     const vigilante = getPlayer(result.players, 'vigilante');
 
     expect(getPlayer(result.players, 'disguiser').alive).toBe(false);
-    expect(result.alerts.get('disguiser')).toContain(ALERTS.disguiserNewDisguise);
+    expect(result.alerts.get('disguiser')).toContainEqual(ALERTS.disguiserNewDisguise);
     expect(vigilante.vigilanteKilledTown).toBe(true);
   });
 

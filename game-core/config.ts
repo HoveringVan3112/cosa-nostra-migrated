@@ -129,6 +129,12 @@ export const PLAYER_COLORS = [
 export const MIN_PHASE_DURATION_MS = 10_000;
 export const MAX_PHASE_DURATION_MS = 600_000;
 export const DEFAULT_TRIAL_DURATIONS = { trialDefense: 60_000, trialVote: 10_000 };
+
+export function minimumPhaseDuration(phase: keyof RoomConfig["phaseDurations"]): number {
+  if (phase === "trialDefense") return 30_000;
+  if (phase === "trialVote") return 5_000;
+  return MIN_PHASE_DURATION_MS;
+}
 export const MIN_WHISPER_BUDGET = 0;
 export const MAX_WHISPER_BUDGET = 10;
 
@@ -362,7 +368,7 @@ export function validateConfig(
     if (
       duration === undefined ||
       !isInteger(duration) ||
-      duration < (phase === "trialVote" ? 5_000 : phase === "trialDefense" ? 30_000 : MIN_PHASE_DURATION_MS) ||
+      duration < minimumPhaseDuration(phase) ||
       duration > MAX_PHASE_DURATION_MS
     ) {
       return configError("INVALID_CONFIG", "Errors.invalidConfig", {

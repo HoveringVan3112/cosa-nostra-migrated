@@ -155,6 +155,8 @@
       "nightReport": "Nachtrapport",
       "dayDiscussion": "Dagdiscussie",
       "voting": "Stemming",
+      "trialDefense": "Verdediging",
+      "trialVote": "Stemming over het vonnis",
       "voteResult": "Stemuitslag"
     }
   },
@@ -378,6 +380,34 @@
       "ability": "Bereid Gedachtenbeheersing, Dodenbezwering of Verjonging voor de nacht voor.",
       "win": "Win als de Maffia wint.",
       "tip": "Kies je spreuk op basis van welke spelers de nacht nog kunnen beïnvloeden."
+    },
+    "bodyguard": {
+      "name": "Lijfwacht",
+      "short": "Beschermt een andere speler.",
+      "ability": "Bewaak elke nacht één speler. Als die speler wordt aangevallen, sterf jij in diens plaats.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Bescherm spelers die de nacht waarschijnlijk niet overleven."
+    },
+    "vigilante": {
+      "name": "Burgerwacht",
+      "short": "Heeft één schot.",
+      "ability": "Je kunt één keer per spel ’s nachts een speler neerschieten.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Bewaar je schot tot je een verdachte speler goed kunt inschatten."
+    },
+    "mayor": {
+      "name": "Burgemeester",
+      "short": "Kan zich tijdens het overleg bekendmaken.",
+      "ability": "Maak tijdens het overleg eenmalig bekend dat je de Burgemeester bent om meer stemgewicht te krijgen.",
+      "win": "De Stad wint als elk Maffialid is geëlimineerd.",
+      "tip": "Wacht met je onthulling tot de stemming spannend wordt."
+    },
+    "executioner": {
+      "name": "Beul",
+      "short": "Wil één toegewezen doelwit laten veroordelen.",
+      "ability": "Aan het begin van het spel krijg je een doelwit toegewezen.",
+      "win": "Win als je toegewezen doelwit wordt weggestemd.",
+      "tip": "Stuur de stemming richting je doelwit zonder te verklappen dat je daar belang bij hebt."
     }
   },
   "Action": {
@@ -645,7 +675,12 @@
     "haunt": "Achtervolgen",
     "prepare": "Spreuk voorbereiden",
     "cast": "Spreuk uitspreken",
-    "heal": "Genezen"
+    "heal": "Genezen",
+    "frame": "Vervalsen",
+    "investigate": "Onderzoeken",
+    "protect": "Beschermen",
+    "shoot": "Schieten",
+    "reveal": "Onthullen"
   },
   "Trial": {
     "nominationTitle": "Nomineer een speler",
@@ -659,5 +694,63 @@
     "guilty": "Schuldig",
     "innocent": "Onschuldig",
     "abstain": "Onthouden"
+  },
+  "RuleAlerts": {
+    "title": "Nachtmelding",
+    "spyTitle": "Informatie van de Spion",
+    "roleblocked": "Je nachtactie is geblokkeerd.",
+    "roleblockImmune": "Iemand probeerde je actie te blokkeren, maar je was immuun.",
+    "escortSuccess": "Je hebt de actie van je doelwit geblokkeerd.",
+    "escortImmune": "Je probeerde je doelwit te blokkeren, maar diegene was immuun.",
+    "consortImmune": "Je doelwit was immuun.",
+    "jailorJailed": "Je nachtactie is geblokkeerd.",
+    "jailorPrisonerAttacked": "Iemand probeerde je gevangene aan te vallen.",
+    "vigilanteSuccess": "Je hebt vannacht iemand aangevallen.",
+    "vigilanteFail": "Je probeerde iemand aan te vallen, maar de aanval mislukte.",
+    "vigilanteVictim": "Een Burgerwacht heeft je vannacht neergeschoten.",
+    "vigilanteGuilt": "Je hebt een lid van de Stad neergeschoten.",
+    "vigilanteSuicide": "Uit schuldgevoel heb je jezelf neergeschoten.",
+    "veteranAlert": "Je staat op scherp.",
+    "veteranSuccess": "Je hebt iemand aangevallen die je bezocht.",
+    "veteranFail": "Je probeerde een bezoeker aan te vallen, maar de aanval mislukte.",
+    "veteranVictim": "Een Veteraan heeft je tijdens je bezoek aangevallen.",
+    "attacked": "Je bent vannacht aangevallen.",
+    "doctorSaved": "Je hebt vannacht iemands leven gered.",
+    "bodyguardSuccess": "Je hebt vannacht iemand aangevallen.",
+    "bodyguardFail": "Je probeerde iemand aan te vallen, maar de aanval mislukte.",
+    "bodyguardVictim": "Een Lijfwacht heeft je aanval onderschept.",
+    "sheriffSuspicious": "Minstens één van de ondervraagde spelers lijkt bij de Maffia te horen.",
+    "sheriffInnocent": "Geen van beide ondervraagde spelers lijkt verdacht.",
+    "retributionistChannel": "Een Wederopwekker heeft je opgeroepen. Je kunt je nachtvaardigheid gebruiken.",
+    "retributionistInterrupted": "Je oproep is afgebroken doordat je actie werd geblokkeerd.",
+    "retributionistTargetInterrupted": "De oproep is afgebroken doordat de actie werd geblokkeerd.",
+    "mediumChanneled": "Een Medium heeft je opgeroepen. Je mag meedoen aan de komende stemming.",
+    "godfatherChosen": "Je hebt {player} gekozen om de aanval uit te voeren.",
+    "godfatherSuccess": "Je hebt vannacht iemand aangevallen.",
+    "godfatherFail": "De aanval is vannacht mislukt.",
+    "godfatherVictim": "De Maffia heeft je vannacht aangevallen.",
+    "godfatherPromoted": "Je bent de nieuwe Peetvader.",
+    "framerImmune": "Je doelwit was immuun.",
+    "disguiserNewDisguise": "Je hebt vannacht een nieuwe vermomming aangenomen.",
+    "poisonVictim": "Je bent vannacht vergiftigd.",
+    "poisonCured": "Het gif is genezen.",
+    "poisonerSuccess": "Je hebt vannacht iemand aangevallen.",
+    "poisonerFail": "Je probeerde iemand aan te vallen, maar de aanval mislukte.",
+    "trapperTriggered": "Je val heeft vannacht iemand gedood.",
+    "jesterHauntVictim": "De Nar heeft je de dood ingejaagd.",
+    "executionerTarget": "Je doelwit is {player}. Die speler moet overdag worden geëxecuteerd.",
+    "executionerTargetDied": "Je doelwit is gestorven. Je bent nu een Nar.",
+    "witchMindControlled": "Een Heks heeft je vannacht bestuurd.",
+    "witchControlledRole": "De speler die je bestuurde, was een {role}.",
+    "witchRejuvenation": "Je Verjongingsritueel beschermt je tegen één extra aanval.",
+    "noVisitors": "Niemand heeft je doelwit vannacht bezocht.",
+    "jailedPlayer": "Je hebt {player} opgesloten.",
+    "transported": "Je hebt {firstPlayer} en {secondPlayer} verwisseld.",
+    "lookoutVisitors": "Bezoekers van je doelwit: {players}.",
+    "privateEyeStalk": "De speler die je volgde, heeft {player} bezocht.",
+    "privateEyeNoVisit": "De speler die je volgde, heeft niemand bezocht.",
+    "privateEyeRoles": "Je doelwit heeft een van deze rollen: {firstRole}, {secondRole} of {thirdRole}.",
+    "spyMafiaVisits": "De Maffia heeft {players} bezocht.",
+    "spyNoMafiaVisits": "De Maffia heeft vannacht niemand bezocht."
   }
 }

@@ -22,7 +22,7 @@ export function VotingScreen() {
     waitingCount,
   } = useGame();
   const [selected, setSelected] = useState<string | null>(null);
-  const nomination = state.roomConfig.phaseDurations.trialDefense !== undefined;
+  const nomination = !!clearNomination && state.roomConfig.phaseDurations.trialDefense !== undefined;
   const selectedId = selected ?? (nomination ? state.yourVote : null);
 
   const selectedName = alivePlayers.find(

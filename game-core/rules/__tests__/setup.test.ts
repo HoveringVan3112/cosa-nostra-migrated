@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ALERTS } from '../alerts';
 import {
   assignRolesFixed,
   createGameState,
@@ -24,7 +25,7 @@ describe('setup', () => {
 
     const executioner = players.find(p => p.id === 'executioner')!;
     expect(executioner.executionerTargetId).toBe('doctor');
-    expect(executioner.alerts).toContain('Your target is Doctor. They must be executed during the day.');
+    expect(executioner.alerts).toContainEqual(ALERTS.executionerTarget('Doctor'));
   });
 
   it('leaves an Executioner without a target when only the Mayor is eligible', () => {
@@ -120,7 +121,7 @@ describe('setup', () => {
     startVoting(state);
     startVoting(state, 15_000, false);
 
-    expect(dead.alerts.filter(a => a.includes('channeled your spirit'))).toHaveLength(1);
+    expect(dead.alerts.filter(a => a.key === 'mediumChanneled')).toHaveLength(1);
     expect(state.alertHistory).toHaveLength(1);
   });
 });

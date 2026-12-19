@@ -1,3 +1,5 @@
+import type { RuleAlert, RuleAlertKey } from './alerts';
+
 export type PlayerId = string;
 export type RoomId = string;
 
@@ -67,7 +69,7 @@ export interface Player {
   baseVoteWeight: number;
   roleCharges: Record<string, number>;
   hasAttackedImmunityUsed: boolean;
-  alerts: string[];
+  alerts: RuleAlert[];
   blackmailed: boolean;
   poisoned: boolean;
   poisonedNight: number | null;
@@ -119,7 +121,7 @@ export interface NightAction {
   abilityId: string;
   targets: PlayerId[];
   locked: boolean;
-  alertText?: string;
+  alertKey?: RuleAlertKey;
   mafiaMemberId?: PlayerId;
 }
 
@@ -172,8 +174,8 @@ export interface Whisper {
 export interface AlertHistoryEntry {
   day: number;
   playerId: PlayerId;
-  alerts: string[];
-  globalAlerts?: string[];
+  alerts: RuleAlert[];
+  globalAlerts?: RuleAlert[];
 }
 
 export interface TimerConfig {
@@ -223,7 +225,7 @@ export interface GameState {
   publicLog: string[];
   nightSubmittedCount: number;
   nightTotalNeeded: number;
-  lastNightAlerts: { playerId: PlayerId; alerts: string[] }[];
+  lastNightAlerts: { playerId: PlayerId; alerts: RuleAlert[] }[];
   lastNightSpyMafiaVisits: string[];
   lastNightLookoutResults: { [playerId: string]: string[] };
   lastNightSheriffResults: { [playerId: string]: string };

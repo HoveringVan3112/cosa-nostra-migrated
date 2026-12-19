@@ -1,7 +1,7 @@
 import { GameState, Player, PlayerId, RoleId, DeathEvent } from './types';
 import { ROLE_REGISTRY, isTownRole, isMafiaRole } from './roles';
 import { getApparentRoleId, getDeathDisplayRole } from './display';
-import { ALERTS, HYPNOTIZER_ALERTS, spyCopy } from './alerts';
+import { ALERTS, HYPNOTIZER_ALERTS, ruleAlert, spyCopy, type RuleAlert } from './alerts';
 import { createRng, createSeed, nextRandom, shuffle, type Rng } from '../random';
 import {
   isAttackImmune, isRoleblockImmune, consumeAttackImmunity,
@@ -13,20 +13,20 @@ function hasNightAbility(roleId: RoleId): boolean { return ROLE_REGISTRY[roleId]
 export interface ResolveNightResult {
   players: Player[];
   deaths: DeathEvent[];
-  alerts: Map<PlayerId, string[]>;
+  alerts: Map<PlayerId, RuleAlert[]>;
   witchControlledRole: RoleId | null;
   spyMafiaVisits: string[];
   lookoutResults: { [playerId: string]: string[] };
   sheriffResults: { [playerId: string]: string };
   peResults: { [playerId: string]: string[] };
   stalkResults: { [playerId: string]: string };
-  spyCopiedAlerts: { [playerId: string]: string[] };
+  spyCopiedAlerts: { [playerId: string]: RuleAlert[] };
 }
 
 export function resolveNight(state: GameState, rng: Rng = createRng(createSeed())): ResolveNightResult {
   const players = structuredClone(state.players);
   const deaths: DeathEvent[] = [];
-  const alerts = new Map<PlayerId, string[]>();
+  const alerts = new Map<PlayerId, RuleAlert[]>();
   const nightActions = state.nightActions.map(a => ({ ...a, targets: [...a.targets] }));
   const witchRoleResult = new Map<PlayerId, RoleId>();
   const mafiaVisitIds: PlayerId[] = [];
@@ -46,17 +46,18 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
   const sheriffResults: { [playerId: string]: string } = {};
   const peResults: { [playerId: string]: string[] } = {};
   const stalkResults: { [playerId: string]: string } = {};
-  const spyCopiedAlerts: { [playerId: string]: string[] } = {};
+  const spyCopiedAlerts: { [playerId: string]: RuleAlert[] } = {};
   let witchControlledRole: RoleId | null = null;
 
   function rand<T>(values: readonly T[]): T {
     return values[Math.floor(nextRandom(rng) * values.length)];
   }
 
-  function addAlert(pid: PlayerId, msg: string) {
-    if (!alerts.has(pid)) alerts.set(pid, []);
-    const arr = alerts.get(pid)!;
-    if (!arr.includes(msg)) arr.push(msg);
+  function addAlert(pid: PlayerId, alert: RuleAlert) {
+    const playerAlerts = alerts.get(pid) ?? [];
+    const key = JSON.stringify(alert);
+    if (!playerAlerts.some(entry => JSON.stringify(entry) === key)) playerAlerts.push(alert);
+    alerts.set(pid, playerAlerts);
   }
 
   function addVisit(actorId: PlayerId, targetId: PlayerId) {
@@ -94,7 +95,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
       if (!ability) continue;
       witchControlledRole = actor.roleId;
       witchRoleResult.set(witch.id, actor.roleId);
-      addAlert(witch.id, `The person you controlled last night was a ${ROLE_REGISTRY[actor.roleId].name}.`);
+      addAlert(witch.id, ruleAlert('witchControlledRole', { roleId: actor.roleId }));
       addAlert(actor.id, ALERTS.witchMindControlled);
       const targets = castAction?.targets ?? [];
       if (targets.length === 0) continue;
@@ -121,7 +122,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
       witch.witchRejuvenationCasts += 1;
       if (witch.witchRejuvenationCasts % 2 === 0) {
         witch.witchExtraImmunities += 1;
-        addAlert(witch.id, 'Your Rejuvenation Ritual grants you an additional attack immunity.');
+        addAlert(witch.id, ruleAlert('witchRejuvenation'));
       }
     }
   }
@@ -205,7 +206,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
       jailed.roleblockedBy = jailorAction.actorId;
       jailedBy.set(jailedId, jailorAction.actorId);
       addAlert(jailedId, ALERTS.jailorJailed);
-      addAlert(jailorAction.actorId, `You jailed ${jailed.name}.`);
+      addAlert(jailorAction.actorId, ruleAlert('jailedPlayer', { player: jailed.name }));
       addVisit(jailorAction.actorId, jailedId);
     }
   }
@@ -232,7 +233,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
         pA.visitedBy = pB.visitedBy;
         pB.visitedBy = tempVisitors;
       }
-      addAlert(transporter.id, `You transported ${pA?.name || ''} and ${pB?.name || ''}.`);
+      addAlert(transporter.id, ruleAlert('transported', { firstPlayer: pA?.name ?? '', secondPlayer: pB?.name ?? '' }));
       addVisit(transporter.id, swapA);
     }
   }
@@ -292,7 +293,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     if (actor.roleId === 'VETERAN' && action.abilityId === 'alert' && action.targets[0] === actor.id && (actor.roleCharges['alert'] ?? 0) > 0) {
       actor.veteranOnAlert = true;
       actor.roleCharges['alert'] = (actor.roleCharges['alert'] ?? 0) - 1;
-      addAlert(actor.id, 'You are on high alert.');
+      addAlert(actor.id, ruleAlert('veteranAlert'));
     }
   }
 
@@ -434,7 +435,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     if (!necroRevivedIds.has(actor.id)) {
       deaths.push({ playerId: actor.id, roleId: actor.roleId, displayRoleId: getDeathDisplayRole(actor), cause: 'Suicide (guilt)' });
     }
-    addAlert(actor.id, 'You attack yourself out of guilt.');
+    addAlert(actor.id, ruleAlert('vigilanteSuicide'));
   }
 
   // Vigilante
@@ -457,7 +458,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
       const apparentRoleId = getApparentRoleId(target);
       if (apparentRoleId && isTownRole(apparentRoleId)) {
         actor.vigilanteKilledTown = true;
-        addAlert(actor.id, 'You shot a town member.');
+        addAlert(actor.id, ruleAlert('vigilanteGuilt'));
       }
     } else {
       addAlert(actor.id, ALERTS.vigilanteFail);
@@ -526,7 +527,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
     const result = tryAttack('', p.id, 'Poisoned');
     p.poisoned = false;
     p.poisonedNight = null;
-    if (result === 'saved' || result === 'immune') addAlert(p.id, 'The poison was cured.');
+    if (result === 'saved' || result === 'immune') addAlert(p.id, ruleAlert('poisonCured'));
   }
 
   // Jester haunt
@@ -582,7 +583,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
         chosen.roleId = 'GODFATHER';
         chosen.godfatherIsCurrent = true;
         chosen.roleCharges = {};
-        addAlert(chosen.id, 'You are the new Godfather.');
+        addAlert(chosen.id, ruleAlert('godfatherPromoted'));
       }
     }
   }
@@ -598,13 +599,12 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
   });
   if (hypnoAction) {
     const hypno = findPlayer(players, hypnoAction.actorId);
-    const alertText = hypnoAction.alertText && HYPNOTIZER_ALERTS.includes(hypnoAction.alertText)
-      ? hypnoAction.alertText
-      : rand(HYPNOTIZER_ALERTS);
+    const hypnotizedAlert = HYPNOTIZER_ALERTS.find(alert => alert.key === hypnoAction.alertKey)
+      ?? rand(HYPNOTIZER_ALERTS);
     for (const tid of hypnoAction.targets.slice(0, 2)) {
       const target = findPlayer(players, tid);
       if (!target || !target.alive || !hypno || tid === hypno.id) continue;
-      addAlert(tid, alertText);
+      addAlert(tid, hypnotizedAlert);
       addVisit(hypno.id, tid);
       mafiaVisitIds.push(tid);
     }
@@ -636,7 +636,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
         .map(id => findPlayer(players, id)?.name)
         .filter((name): name is string => !!name);
       const message = names.length > 0
-        ? `${names.join(', ')} visited your target last night.`
+        ? ruleAlert('lookoutVisitors', { players: names.join(', ') })
         : ALERTS.noVisitors;
       lookoutResults[actor.id] = names;
       addAlert(actor.id, message);
@@ -660,9 +660,9 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
 
     if (actor.roleId === 'PRIVATE_EYE') {
       if (action.abilityId === 'stalk') {
-        const name = findPlayer(players, target.visitedTarget || '')?.name || 'No one';
-        stalkResults[actor.id] = name;
-        addAlert(actor.id, `The person you followed visited ${name} last night.`);
+        const name = findPlayer(players, target.visitedTarget || '')?.name;
+        stalkResults[actor.id] = name ?? 'No one';
+        addAlert(actor.id, name ? ruleAlert('privateEyeStalk', { player: name }) : ruleAlert('privateEyeNoVisit'));
         addVisit(actor.id, targetId);
       } else if (action.abilityId === 'investigate' && target.roleId) {
         const actual = target.roleId;
@@ -687,7 +687,7 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
         }
         result = shuffle(rng, result);
         peResults[actor.id] = result.map(r => ROLE_REGISTRY[r].name);
-        addAlert(actor.id, `The person you investigated is a ${ROLE_REGISTRY[result[0]].name}, ${ROLE_REGISTRY[result[1]].name} or ${ROLE_REGISTRY[result[2]].name}.`);
+        addAlert(actor.id, ruleAlert('privateEyeRoles', { firstRoleId: result[0], secondRoleId: result[1], thirdRoleId: result[2] }));
         addVisit(actor.id, targetId);
       }
     }
@@ -728,8 +728,8 @@ export function resolveNight(state: GameState, rng: Rng = createRng(createSeed()
       .map(id => findPlayer(players, id)?.name)
       .filter((name): name is string => !!name);
     const mafiaMessage = names.length > 0
-      ? `The mafia visited: ${[...new Set(names)].join(', ')}.`
-      : 'The mafia did not visit anyone last night.';
+      ? ruleAlert('spyMafiaVisits', { players: [...new Set(names)].join(', ') })
+      : ruleAlert('spyNoMafiaVisits');
     addAlert(actor.id, mafiaMessage);
   }
 
